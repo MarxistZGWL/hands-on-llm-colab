@@ -25,7 +25,8 @@ uv sync
 | 章节 | 讲次与主题 | 核心内容 | 在线运行 |
 | --- | --- | --- | --- |
 | 第 0 章：环境配置 | [00_env_check.ipynb](ch00_setup/00_env_check.ipynb) | 本地 Mac MPS / Google Colab GPU 自动适配与矩阵乘法加速实测 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MarxistZGWL/hands-on-llm-colab/blob/main/ch00_setup/00_env_check.ipynb) |
-| 第 1 章：地基与最小闭环 | 第 1 讲 线性回归与逻辑回归 / 第 2 讲 MLP 与反向传播 + 实战作业 | MSE、交叉熵、梯度下降、L2 正则、纯 NumPy 手写两层 MLP 与 MNIST 分类 | 更新中 |
+| 第 1 章：地基与最小闭环 | [01_intro.ipynb](ch01_foundations/01_intro.ipynb) | 从租房故事建立机器学习核心认知：样本与标签、MSE、梯度下降与 15 行标准训练代码 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MarxistZGWL/hands-on-llm-colab/blob/main/ch01_foundations/01_intro.ipynb) |
+| 第 1 章：地基与最小闭环（续） | 逻辑回归 / MLP 与反向传播 + 实战作业 | 交叉熵、L2 正则、纯 NumPy 手写两层 MLP 与 MNIST 分类 | 更新中 |
 | 第 2 章：深度学习训练内功 | 第 3 讲 深层网络训练稳定性与优化 + 实战作业 | 梯度消失、Xavier/He 初始化、BatchNorm/LayerNorm、Adam/AdamW、Dropout | 更新中 |
 | 第 3 章：经典架构演进 | 第 4 讲 CNN 与 ResNet / 第 5 讲 RNN / 第 6 讲 LSTM 与 GRU + 实战作业 | 卷积与残差连接、BPTT 与长程依赖、图像与文本实战对比 | 更新中 |
 | 第 4 章：Attention 与大模型基础 | 第 7 讲 Attention / 第 8 讲 Transformer / 第 9 讲 BERT / 第 10 讲 GPT + 实战作业 | Q/K/V 与多头注意力、完整 Transformer Block、BERT 微调、从零训迷你 GPT 与 KV Cache | 更新中 |

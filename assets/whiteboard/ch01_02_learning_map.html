@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="whiteboard.css" />
+</head>
+<body>
+  <div class="wb-canvas">
+    <!-- 总宽 800px，4 路中心点：130 / 364 / 544 / 724；二级中心点：60 / 200 / 364 -->
+    <div style="width: 800px;">
+      <!-- 根节点 -->
+      <div class="wb-layer" style="height: 44px;">
+        <div class="wb-chip root wb-abs" style="left: 400px;">机器学习</div>
+      </div>
+
+      <!-- 根 -> 一级 4 类 正交连线 -->
+      <svg class="wb-connectors" width="800" height="48" viewBox="0 0 800 48">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b" />
+          </marker>
+        </defs>
+        <line x1="400" y1="0" x2="400" y2="20" stroke="#64748b" stroke-width="1.8" />
+        <line x1="130" y1="20" x2="724" y2="20" stroke="#64748b" stroke-width="1.8" />
+        <line x1="130" y1="20" x2="130" y2="43" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+        <line x1="364" y1="20" x2="364" y2="43" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+        <line x1="544" y1="20" x2="544" y2="43" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+        <line x1="724" y1="20" x2="724" y2="43" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+      </svg>
+
+      <!-- 一级 4 类 -->
+      <div class="wb-layer" style="height: 42px;">
+        <div class="wb-chip l1 chip-blue wb-abs" style="left: 130px;">有监督学习</div>
+        <div class="wb-chip l1 chip-green wb-abs" style="left: 364px;">无监督学习</div>
+        <div class="wb-chip l1 chip-amber wb-abs" style="left: 544px;">强化学习</div>
+        <div class="wb-chip l1 chip-purple wb-abs" style="left: 724px;">自监督学习</div>
+      </div>
+
+      <!-- 一级 -> 二级 正交连线 -->
+      <svg class="wb-connectors" width="800" height="44" viewBox="0 0 800 44">
+        <defs>
+          <marker id="arrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b" />
+          </marker>
+        </defs>
+        <!-- 有监督 -> 回归 / 分类 -->
+        <line x1="130" y1="0" x2="130" y2="18" stroke="#64748b" stroke-width="1.8" />
+        <line x1="60" y1="18" x2="200" y2="18" stroke="#64748b" stroke-width="1.8" />
+        <line x1="60" y1="18" x2="60" y2="39" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow2)" />
+        <line x1="200" y1="18" x2="200" y2="39" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow2)" />
+        <!-- 无监督 -> 聚类 -->
+        <line x1="364" y1="0" x2="364" y2="39" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow2)" />
+      </svg>
+
+      <!-- 二级具体任务 -->
+      <div class="wb-layer" style="height: 38px;">
+        <div class="wb-chip l2 chip-blue-s wb-abs" style="left: 60px;">回归</div>
+        <div class="wb-chip l2 chip-pink-s wb-abs" style="left: 200px;">分类</div>
+        <div class="wb-chip l2 chip-green-s wb-abs" style="left: 364px;">聚类</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

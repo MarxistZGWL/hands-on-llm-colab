@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="whiteboard.css" />
+</head>
+<body>
+  <div class="wb-canvas">
+    <!-- 4 个核心节点横排：宽 150px，间距 60px，总宽 780px；中心点 75 / 285 / 495 / 705 -->
+    <div style="width: 780px; position: relative;">
+      <div style="display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 2;">
+        <div class="wb-step step-gray">
+          <div class="t">前向预测</div>
+          <div class="s">猜结果</div>
+        </div>
+        <div class="wb-step step-amber">
+          <div class="t">损失函数</div>
+          <div class="s">算误差</div>
+        </div>
+        <div class="wb-step step-purple">
+          <div class="t">反向传播</div>
+          <div class="s">算锅</div>
+        </div>
+        <div class="wb-step step-green">
+          <div class="t">梯度下降</div>
+          <div class="s">改参数</div>
+        </div>
+      </div>
+
+      <svg class="wb-connectors" width="780" height="62" viewBox="0 0 780 62" style="position: absolute; top: 0; left: 0; z-index: 1;">
+        <defs>
+          <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b" />
+          </marker>
+        </defs>
+        <line x1="150" y1="31" x2="205" y2="31" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr-r)" />
+        <line x1="360" y1="31" x2="415" y2="31" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr-r)" />
+        <line x1="570" y1="31" x2="625" y2="31" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr-r)" />
+      </svg>
+
+      <svg class="wb-connectors" width="780" height="44" viewBox="0 0 780 44">
+        <defs>
+          <marker id="arr-u" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b" />
+          </marker>
+        </defs>
+        <path d="M 705 0 L 705 28 L 75 28 L 75 5" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-u)" />
+        <rect x="352" y="17" width="76" height="22" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+        <text x="390" y="32" text-anchor="middle" font-size="11.5" font-weight="600" fill="#59636e">循环迭代</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

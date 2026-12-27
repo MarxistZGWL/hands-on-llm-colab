@@ -1,0 +1,151 @@
+/* 飞书画板风可复用组件库（本地 HTML + CSS -> Chrome 无头渲染 2x PNG） */
+
+:root {
+  --ink: #1f2329;
+  --ink-muted: #59636e;
+  --line: #64748b;
+  --border-soft: #e2e8f0;
+  --canvas-bg: #ffffff;
+  --stage-bg: #ffffff;
+
+  /* 低饱和粉彩色板 */
+  --gray-bg: #eef1f5;
+  --gray-bd: #64748b;
+
+  --blue-bg: #e8f0fe;
+  --blue-bd: #6b97f5;
+  --blue-soft-bg: #f4f7ff;
+  --blue-ink: #1d4ed8;
+
+  --pink-bg: #feecec;
+  --pink-bd: #eb8a8a;
+  --pink-soft-bg: #fff5f5;
+  --pink-ink: #be123c;
+
+  --green-bg: #e2f7eb;
+  --green-bd: #5dbb8b;
+  --green-soft-bg: #f2fcf6;
+  --green-ink: #15803d;
+
+  --amber-bg: #fef3d6;
+  --amber-bd: #e5ad48;
+  --amber-ink: #b45309;
+
+  --purple-bg: #efeafd;
+  --purple-bd: #9b82f3;
+  --purple-ink: #6d28d9;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--stage-bg);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  padding: 24px;
+}
+
+.wb-canvas {
+  display: inline-block;
+  background: var(--canvas-bg);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 26px 32px 28px;
+}
+
+.wb-connectors {
+  display: block;
+  overflow: visible;
+}
+
+/* 极简概览节点（只放名字，不塞段落） */
+.wb-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1.5px solid var(--gray-bd);
+  background: var(--gray-bg);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.wb-chip.root {
+  height: 44px;
+  padding: 0 28px;
+  font-size: 16px;
+  background: var(--gray-bg);
+  border-color: var(--gray-bd);
+}
+
+.wb-chip.l1 {
+  height: 42px;
+  width: 152px;
+}
+
+.wb-chip.l2 {
+  height: 38px;
+  width: 120px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.chip-blue   { background: var(--blue-bg);   border-color: var(--blue-bd);   color: var(--blue-ink); }
+.chip-blue-s { background: var(--blue-soft-bg); border-color: var(--blue-bd); color: var(--ink); }
+.chip-pink-s { background: var(--pink-soft-bg); border-color: var(--pink-bd); color: var(--ink); }
+.chip-green  { background: var(--green-bg);  border-color: var(--green-bd);  color: var(--green-ink); }
+.chip-green-s{ background: var(--green-soft-bg); border-color: var(--green-bd); color: var(--ink); }
+.chip-amber  { background: var(--amber-bg);  border-color: var(--amber-bd);  color: var(--amber-ink); }
+.chip-purple { background: var(--purple-bg); border-color: var(--purple-bd); color: var(--purple-ink); }
+
+/* 精确坐标容器（确保树形节点与正交箭头逐像素居中对齐） */
+.wb-layer {
+  position: relative;
+}
+
+.wb-abs {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+/* 流程闭环卡片（节点名 + 2–3 字极简职责） */
+.wb-step {
+  width: 150px;
+  height: 62px;
+  border-radius: 12px;
+  border: 1.5px solid var(--gray-bd);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.wb-step .t {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.wb-step .s {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.78;
+  line-height: 1.2;
+}
+
+.step-gray   { background: var(--gray-bg);   border-color: var(--gray-bd);   color: var(--ink); }
+.step-blue   { background: var(--blue-bg);   border-color: var(--blue-bd);   color: var(--blue-ink); }
+.step-amber  { background: var(--amber-bg);  border-color: var(--amber-bd);  color: var(--amber-ink); }
+.step-purple { background: var(--purple-bg); border-color: var(--purple-bd); color: var(--purple-ink); }
+.step-green  { background: var(--green-bg);  border-color: var(--green-bd);  color: var(--green-ink); }
+
