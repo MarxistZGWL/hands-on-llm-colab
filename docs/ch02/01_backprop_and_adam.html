@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>反向传播与 Adam 优化器 · 交互式深度学习图解</title>
+  <style>
+    :root {
+      --bg: #fcfcfd;
+      --card: #ffffff;
+      --panel: #f8fafc;
+      --ink: #0f172a;
+      --body: #1e293b;
+      --muted: #475569;
+      --subtle: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --blue-bd: #93c5fd;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --red-bd: #fca5a5;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --orange-bd: #fdba74;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --green-bd: #6ee7b7;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-bd: #fcd34d;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --purple-bd: #c4b5fd;
+
+      --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, ui-monospace, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --math: "STIX Two Math", Georgia, "Times New Roman", serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: hidden; }
+
+    body {
+      background: var(--bg);
+      color: var(--body);
+      font-family: var(--sans);
+      font-size: 16.5px;
+      line-height: 1.85;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部极简导航 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(252, 252, 253, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--blue); }
+
+    /* 版心：正文 740px，实验台 980px */
+    .article {
+      padding: 46px 20px 96px;
+    }
+    .prose {
+      max-width: 740px;
+      margin: 0 auto;
+    }
+    .stage-wrap {
+      max-width: 980px;
+      margin: 24px auto 38px;
+    }
+
+    .kicker {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.5px;
+      line-height: 1.25;
+    }
+    .lead {
+      margin-top: 14px;
+      font-size: 17px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+    .hero-bar {
+      margin-top: 20px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pill-info {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* 篇章分隔带 */
+    .part-banner {
+      max-width: 740px;
+      margin: 56px auto 12px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+      border: 1px solid var(--blue-bd);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .part-banner.part-adam {
+      background: linear-gradient(135deg, #ecfdf5 0%, #f8fafc 100%);
+      border-color: var(--green-bd);
+    }
+    .part-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--blue);
+      text-transform: uppercase;
+    }
+    .part-banner.part-adam .part-label { color: var(--green); }
+    .part-desc {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    h2 {
+      margin-top: 44px;
+      margin-bottom: 14px;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.25px;
+      scroll-margin-top: 72px;
+    }
+    h3 {
+      margin-top: 30px;
+      margin-bottom: 10px;
+      font-size: 18.5px;
+      font-weight: 700;
+      color: var(--ink);
+      scroll-margin-top: 72px;
+    }
+    p { margin-bottom: 15px; }
+    strong { color: var(--ink); font-weight: 700; }
+
+    .think-box {
+      margin: 20px 0 22px;
+      padding: 15px 18px;
+      border-radius: 12px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      font-size: 15.5px;
+      color: #78350f;
+    }
+    .think-box strong { color: #92400e; }
+
+    .insight-box {
+      margin: 20px 0 22px;
+      padding: 15px 18px;
+      border-radius: 12px;
+      background: var(--green-soft);
+      border: 1px solid var(--green-bd);
+      font-size: 15.5px;
+      color: #065f46;
+    }
+    .insight-box strong { color: #064e3b; }
+
+    .math {
+      font-family: var(--math);
+      font-style: italic;
+      font-size: 1.07em;
+      color: var(--ink);
+      padding: 0 1px;
+    }
+    .math-upright {
+      font-family: var(--math);
+      font-style: normal;
+      font-size: 1.05em;
+      color: var(--ink);
+    }
+    .formula-block {
+      margin: 18px 0;
+      padding: 15px 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+      font-family: var(--math);
+      font-size: 20px;
+      color: var(--ink);
+      line-height: 1.65;
+      overflow-x: auto;
+    }
+    .formula-note {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--sans);
+      font-size: 13px;
+      color: var(--subtle);
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.86em;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* 交互实验台 */
+    .stage {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.045);
+      overflow: hidden;
+    }
+    .stage-head {
+      padding: 13px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .stage-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stage-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+    .stage-dot.green { background: var(--green); }
+    .stage-dot.orange { background: var(--orange); }
+    .stage-dot.purple { background: var(--purple); }
+    .stage-hint {
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+    .stage-body {
+      padding: 18px 20px 18px;
+    }
+
+    .dual-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .dual-grid.wide-left {
+      grid-template-columns: 1.32fr 1fr;
+    }
+    .dual-grid.equal {
+      grid-template-columns: 1fr 1fr;
+    }
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+    .canvas-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #eef2f6;
+    }
+    canvas.interactive {
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* 控件条 */
+    .controls {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 18px;
+    }
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .ctrl-val {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 44px;
+      text-align: right;
+    }
+    input[type="range"] {
+      accent-color: var(--blue);
+      cursor: pointer;
+      width: 128px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-family: var(--sans);
+    }
+    .btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+    .btn.primary:hover { background: #1d4ed8; color: #ffffff; }
+    .btn.green { background: var(--green); border-color: var(--green); color: #ffffff; }
+    .btn.green:hover { background: #047857; color: #ffffff; }
+    .btn.orange { background: var(--orange-soft); border-color: var(--orange-bd); color: var(--orange); }
+    .btn.orange:hover { background: #ffedd5; }
+    .btn.red { background: var(--red-soft); border-color: var(--red-bd); color: var(--red); }
+    .btn.red:hover { background: #fee2e2; }
+    .btn.active { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* 步骤解说条 */
+    .narration {
+      margin-top: 12px;
+      padding: 13px 16px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border-left: 4px solid var(--blue);
+      font-size: 14.5px;
+      color: var(--body);
+      line-height: 1.7;
+    }
+    .narration.back {
+      background: #fff7ed;
+      border-left-color: var(--orange);
+    }
+    .narration.dead {
+      background: #fef2f2;
+      border-left-color: var(--red);
+    }
+    .narration.done {
+      background: #ecfdf5;
+      border-left-color: var(--green);
+    }
+
+    /* 四大门总结卡 */
+    .gate-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 18px 0 8px;
+    }
+    .gate-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 14px 13px;
+    }
+    .gate-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .gate-title { font-size: 15px; font-weight: 800; color: var(--ink); margin-bottom: 4px; }
+    .gate-desc { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+    /* 实时数据卡 */
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .metric-k { font-size: 11.5px; font-weight: 700; color: var(--subtle); }
+    .metric-v { font-family: var(--mono); font-size: 15px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+    .metric-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* 切换标签与复选框 */
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-pill input { cursor: pointer; accent-color: var(--ink); }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* 代码块 */
+    .code-wrap {
+      position: relative;
+      margin: 18px 0 24px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    .code-head {
+      padding: 10px 16px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+    .copy-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #334155; }
+    pre {
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    .c-kw { color: #93c5fd; }
+    .c-cm { color: #94a3b8; }
+    .c-num { color: #fcd34d; }
+    .c-fn { color: #6ee7b7; }
+
+    /* 紧凑对比表 */
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0 22px;
+      font-size: 14.5px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .cmp-table th, .cmp-table td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .cmp-table th {
+      background: var(--panel);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .cmp-table tr:last-child td { border-bottom: none; }
+
+    /* 页脚 */
+    .footer-nav {
+      max-width: 740px;
+      margin: 56px auto 0;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 14px;
+    }
+    .footer-nav a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .footer-nav a:hover { text-decoration: underline; }
+
+    @media (max-width: 820px) {
+      .dual-grid, .dual-grid.wide-left, .dual-grid.equal {
+        grid-template-columns: 1fr;
+      }
+      .gate-grid, .metric-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      h1 { font-size: 27px; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 480px) {
+      .gate-grid, .metric-strip {
+        grid-template-columns: 1fr;
+      }
+      .stage-body { padding: 14px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <span class="brand-tag">深度学习核心引擎</span>
+      <span>反向传播与 Adam 优化器</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#sec-naive">1. 蠢办法撞墙</a>
+      <a href="#sec-backprop">2. 反向传锅</a>
+      <a href="#sec-momentum">3. 动量惯性</a>
+      <a href="#sec-rmsprop">4. 独立限速</a>
+      <a href="#sec-adam">5. Adam 终极竞速</a>
+      <a href="#sec-code">6. 完整代码</a>
+    </nav>
+  </div>
+</header>
+
+<main class="article">
+  <div class="prose">
+    <div class="kicker">从「怎么算锅」到「怎么迈步」</div>
+    <h1>反向传播与 Adam 梯度下降</h1>
+    <p class="lead">
+      现代深度学习训练大模型，不管参数是 3 个还是 1000 亿个，每一轮都在重复两件事：先靠<strong>反向传播</strong>把误差责任精确分摊到每个参数头上，再靠 <strong>Adam</strong> 决定每个参数该迈多大一步。这篇讲义不直接背公式，我们一步步亲手撞墙、亲手打补丁，把这两大核心机制彻底看透。
+    </p>
+    <div class="hero-bar">
+      <span class="pill-info">5 个实时交互实验台</span>
+      <span class="pill-info">纯整数手算级演示</span>
+      <span class="pill-info">零外部依赖 · 离线秒开</span>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- PART I: BACKPROPAGATION -->
+  <!-- ====================================================================== -->
+  <div class="part-banner">
+    <span class="part-label">Part I · 反向传播</span>
+    <span class="part-desc">多层的神经网络，怎么一趟就给所有参数算出梯度？</span>
+  </div>
+
+  <div class="prose">
+    <h2 id="sec-naive">1. 先试最笨的办法</h2>
+    <p>
+      上一讲里，模型只有一条单层直线 <span class="math">ŷ = wx + b</span>，参数一共才 2 个，随手一求导就拿到了梯度。可现实里的神经网络是<strong>一层套一层</strong>的流水线：输入先经过第一层加工成中间结果，再过非线性开关，再交给第二层算出最终预测值。
+    </p>
+    <p>
+      现在忘掉所有教科书术语。假设你面前摆着一条只有 3 个参数的小流水线：输入 <span class="math">x = 2</span>，先算 <span class="math">h = w₁x + b₁</span>，再乘以 <span class="math">w₂</span> 得到预测值 <span class="math">ŷ</span>，最后拿 <span class="math">ŷ</span> 和真实答案 <span class="math">10</span> 算平方误差 <span class="math">L = (ŷ − 10)²</span>。
+    </p>
+    <div class="think-box">
+      <strong>先顺着直觉想一个最朴素的办法：</strong>想知道 <span class="math">w₁</span> 对误差影响有多大，我干脆把 <span class="math">w₁</span> 悄悄加上 0.01，把整条流水线重跑一遍，看误差 <span class="math">L</span> 变了多少；测完还原，再把 <span class="math">b₁</span> 加上 0.01 重跑一遍；再测 <span class="math">w₂</span>……这不行吗？
+    </div>
+    <p>
+      这个方法叫<strong>数值微扰测试</strong>，逻辑上完全对。你可以直接在下面的实验台里点按钮「抖动」任意参数，亲眼看看那 0.01 的微小扰动怎样一路向右掀起涟漪，同时也看看当网络变大时，它到底卡死在哪里。
+    </p>
+  </div>
+
+  <!-- LAB 1: PERTURBATION VS BACKPROP COST -->
+  <div class="stage-wrap">
+    <div class="stage">
+      <div class="stage-head">
+        <div class="stage-title"><span class="stage-dot"></span>实验台 1 · 亲手抖动参数，对比「逐个试错」与「反向传播」</div>
+        <div class="stage-hint">点击任意参数 +0.01，观察涟漪传递与算力账单</div>
+      </div>
+      <div class="stage-body">
+        <div class="dual-grid wide-left">
+          <div class="canvas-box">
+            <div class="canvas-label">
+              <span>小流水线涟漪实验：默认 w₁=1.5, b₁=1.0, w₂=2.0</span>
+              <span id="lab1-status" style="color: var(--blue);">已预演 w₁ +0.01 涟漪 · 点击切换其他参数</span>
+            </div>
+            <canvas id="canvas-lab1" height="270"></canvas>
+            <div class="controls" style="margin-top: 10px;">
+              <button class="btn primary" id="btn-nudge-w1">抖动 w₁ +0.01</button>
+              <button class="btn" id="btn-nudge-b1">抖动 b₁ +0.01</button>
+              <button class="btn" id="btn-nudge-w2">抖动 w₂ +0.01</button>
+              <button class="btn" id="btn-nudge-reset">复原</button>
+            </div>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-label">
+              <span>模型变大后，算完一次梯度要跑几遍网络？</span>
+            </div>
+            <canvas id="canvas-lab1-cost" height="270"></canvas>
+            <div class="controls" style="margin-top: 10px;">
+              <div class="ctrl-group" style="width: 100%; justify-content: space-between;">
+                <span>参数规模：</span>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="btn active" data-scale="3">3 个</button>
+                  <button class="btn" data-scale="1000">1 千</button>
+                  <button class="btn" data-scale="1000000">100 万</button>
+                  <button class="btn" data-scale="100000000000">1000 亿</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="narration" id="lab1-note">
+          点左边的 <strong>抖动 w₁ +0.01</strong> 试试：你会发现 w₁ 动 0.01，h 跟着动 0.02，ŷ 跟着动 0.04，最终误差 L 变化约 −0.16，变化率就是 <strong>−16</strong>。但这套做法每测 1 个参数都要重跑 1 遍网络，换成 1000 亿参数大模型就要重跑 1000 亿遍，彻底算不动。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>
+      你看清问题的症结了吗？刚才抖动 <span class="math">w₁</span> 和抖动 <span class="math">b₁</span> 时，两轮测试走过<strong>后半段流水线的路完全一模一样</strong>：都是把 <span class="math">h</span> 乘以 <span class="math">w₂</span>，再拿去算平方误差。逐个从头试错之所以慢到不可接受，是因为它把后半段重复算了成千上万遍。
+    </p>
+
+    <h2 id="sec-backprop">2. 链式法则倒着算锅</h2>
+    <p>
+      既然从前往后逐个试错会疯狂做重复劳动，不如把方向倒过来想：<strong>从终点误差 <span class="math">L</span> 往回走，一站一站把责任递回去。</strong>
+    </p>
+    <p>
+      先别急着看偏导符号，把流水线想象成一组互相咬合的齿轮。刚才你抖动 <span class="math">w₁</span> 时其实已经亲眼看见了一件神奇的事：
+    </p>
+    <div class="formula-block">
+      <span class="math">w₁</span> 动微小 1 格 &nbsp;→&nbsp; <span class="math">h</span> 动 <strong>2</strong> 格 &nbsp;→&nbsp; <span class="math">ŷ</span> 动 <strong>2 × 2 = 4</strong> 格 &nbsp;→&nbsp; <span class="math">L</span> 动 <strong>4 × (−4) = −16</strong> 格
+      <span class="formula-note">总放大倍数 = 每一站「局部放大倍数」连乘：2 × 2 × (−4) = −16</span>
+    </div>
+    <p>
+      这就是微积分里听起来极其唬人的<strong>链式法则</strong>的全部秘密。它一点都不玄乎：<strong>每经过一站，总灵敏度就乘上这一站自己的局部放大倍数。</strong>
+    </p>
+    <p>
+      最妙的地方在于<strong>倒着走可以复用公共路段</strong>：只要先算一次「<span class="math">h</span> 动微小 1 格会让终点 <span class="math">L</span> 动 −8 格」，接下来前面无论接的是 <span class="math">w₁</span>、<span class="math">b₁</span>，还是前面一万层上亿个参数，都不用再管后面怎么算误差，直接把 <strong>−8</strong> 接过来，乘上自己门口那一步的小倍数就立刻交卷！
+    </p>
+    <p>
+      下面这个交互计算图是整篇讲义的灵魂。我们在刚才的小流水线中间加入真实神经网络最常用的非线性开关 <strong>ReLU</strong>，完整走一遍「正向算出误差 → 反向一站站分锅」。建议你先按<strong>「下一步」</strong>一格一格走完，再试着点一下红色按钮把 <span class="math">w₁</span> 改成负数，亲眼看看什么是<strong>梯度消失</strong>。
+    </p>
+  </div>
+
+  <!-- LAB 2: INTERACTIVE BACKPROP COMPUTATION GRAPH -->
+  <div class="stage-wrap">
+    <div class="stage">
+      <div class="stage-head">
+        <div class="stage-title"><span class="stage-dot orange"></span>实验台 2 · 单步回放：前向算数值 + 反向传责任</div>
+        <div class="stage-hint">蓝字 = 前向数值 · 红橙字 = 反向梯度 ∂L/∂节点 · 拖动下方滑块实时验算</div>
+      </div>
+      <div class="stage-body">
+        <canvas id="canvas-lab2" height="385"></canvas>
+
+        <div class="controls">
+          <button class="btn" id="bp-prev">← 上一步</button>
+          <button class="btn primary" id="bp-next">下一步 →</button>
+          <button class="btn green" id="bp-play">自动演示</button>
+          <button class="btn" id="bp-all">一步到位看全图</button>
+          <button class="btn red" id="bp-kill-relu">踩坑实验：令 w₁ = −1 看 ReLU 关门</button>
+          <button class="btn" id="bp-restore">恢复默认整数</button>
+        </div>
+
+        <div class="controls" style="margin-top: 10px;">
+          <div class="ctrl-group">
+            <span>w₁</span>
+            <input type="range" id="bp-w1" min="-2" max="3" step="0.5" value="1.5" />
+            <span class="ctrl-val" id="bp-w1-v">1.5</span>
+          </div>
+          <div class="ctrl-group">
+            <span>b₁</span>
+            <input type="range" id="bp-b1" min="-2" max="3" step="0.5" value="1.0" />
+            <span class="ctrl-val" id="bp-b1-v">1.0</span>
+          </div>
+          <div class="ctrl-group">
+            <span>w₂</span>
+            <input type="range" id="bp-w2" min="-2" max="3" step="0.5" value="2.0" />
+            <span class="ctrl-val" id="bp-w2-v">2.0</span>
+          </div>
+          <div class="ctrl-group">
+            <span>真实答案 y = 10，输入 x = 2</span>
+          </div>
+        </div>
+
+        <div class="narration" id="bp-narration"></div>
+
+        <div class="metric-strip" id="bp-verify-strip">
+          <div class="metric-card">
+            <div class="metric-k">反传算出的 ∂L/∂w₁</div>
+            <div class="metric-v" id="bp-gw1">-16.00</div>
+            <div class="metric-sub" id="bp-nw1">微扰验算：-16.00</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-k">反传算出的 ∂L/∂b₁</div>
+            <div class="metric-v" id="bp-gb1">-8.00</div>
+            <div class="metric-sub" id="bp-nb1">微扰验算：-8.00</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-k">反传算出的 ∂L/∂w₂</div>
+            <div class="metric-v" id="bp-gw2">-16.00</div>
+            <div class="metric-sub" id="bp-nw2">微扰验算：-16.00</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-k">当前误差 L = (ŷ − 10)²</div>
+            <div class="metric-v" id="bp-loss">4.00</div>
+            <div class="metric-sub" id="bp-yhat">预测值 ŷ = 8.00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>
+      走完上面这 11 步，你会发现无论神经网络叠到 100 层还是变成 Transformer，反向传播底层反复用的就只是这四个极简单的「过门规则」：
+    </p>
+    <div class="gate-grid">
+      <div class="gate-card">
+        <span class="gate-badge" style="background: var(--blue-soft); color: var(--blue);">加法门 a + b</span>
+        <div class="gate-title">原样复印机</div>
+        <div class="gate-desc">任何一边加 1，和就加 1。后方传回来的梯度直接原封不动复印给左右两路。</div>
+      </div>
+      <div class="gate-card">
+        <span class="gate-badge" style="background: var(--purple-soft); color: var(--purple);">乘法门 a × b</span>
+        <div class="gate-title">交换乘对方</div>
+        <div class="gate-desc">a 动 1 格输出动 b 格。传给 a 的梯度乘上 b，传给 b 的梯度乘上 a。</div>
+      </div>
+      <div class="gate-card">
+        <span class="gate-badge" style="background: var(--orange-soft); color: var(--orange);">ReLU 开关</span>
+        <div class="gate-title">单向阀门</div>
+        <div class="gate-desc">输入大于 0 全额放行；输入小于等于 0 阀门紧闭，梯度乘 0，前方参数彻底收不到信号。</div>
+      </div>
+      <div class="gate-card">
+        <span class="gate-badge" style="background: var(--green-soft); color: var(--green);">参数被多处复用</span>
+        <div class="gate-title">多路锅相加</div>
+        <div class="gate-desc">如果一个参数同时影响多条支路，总梯度就是各条支路传回来的责任直接求和。</div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <strong>先划清一条最重要的分界线：</strong>反向传播走完一趟，只产出一份「梯度体检报告」——告诉你每个参数该往哪边改、责任有多大，但<strong>它一个参数都没动手改</strong>。拿到梯度后，具体每一步迈多大、怎么走不撞墙，全是下半场<strong>优化器</strong>的工作。
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- PART II: ADAM OPTIMIZER -->
+  <!-- ====================================================================== -->
+  <div class="part-banner part-adam">
+    <span class="part-label">Part II · 从 SGD 进化到 Adam</span>
+    <span class="part-desc">朴素梯度下降撞上了哪三堵墙，三块补丁怎么拼出 Adam？</span>
+  </div>
+
+  <div class="prose">
+    <h2 id="sec-momentum">3. 加上动量惯性</h2>
+    <p>
+      还记得上一讲里那个把红点困了 795 个 epoch 的狭长峡谷吗？在真实神经网络里，不同参数对误差的敏感度天差地别——有的方向平缓得像草原，有的方向陡峭得像悬崖。
+    </p>
+    <p>
+      我们可以用一口极其干净的 2D 狭长峡谷来复现这种困境：<span class="math">L(x, y) = 0.4x² + 10y²</span>。横向 <span class="math">x</span> 很平缓，纵向 <span class="math">y</span> 陡了整整 <strong>25 倍</strong>，最低点在原点 <span class="math">(0, 0)</span>。如果只配一个统一的学习率，最朴素的梯度下降 <span class="math">θ ← θ − lr · g</span> 会立刻陷入两难：
+    </p>
+    <p>
+      学习率稍微大一点，小球在陡峭的 <span class="math">y</span> 轴两壁之间剧烈来回反弹，甚至直接飞出峡谷；学习率调小到不反弹，小球在平缓的 <span class="math">x</span> 轴方向又像蜗牛一样挪不动。
+    </p>
+    <div class="think-box">
+      <strong>盯紧刚才来回折返的箭头，你会立刻发现一个破绽：</strong>在 <span class="math">y</span> 方向，梯度一步朝上、一步朝下，正负反复打架；而在 <span class="math">x</span> 方向，梯度每一步都稳稳指向右边！如果我不再只听眼前这一步的梯度，而是把最近几步的梯度<strong>带惯性地平均一下</strong>，会发生什么？
+    </div>
+    <p>
+      这就是第一块神级补丁——<strong>动量 Momentum</strong>。把无质量的瞬移点，换成一颗有惯性的滚珠：我们维护一个历史平均速度 <span class="math">m</span>，每一步保留 90% 的旧惯性，再掺入 10% 的当前新梯度：
+    </p>
+    <div class="formula-block">
+      <span class="math">m<sub>t</sub> = β₁ · m<sub>t−1</sub> + (1 − β₁) · g<sub>t</sub></span> &nbsp;&nbsp;，&nbsp;&nbsp; <span class="math">θ<sub>t</sub> = θ<sub>t−1</sub> − lr · m<sub>t</sub></span>
+      <span class="formula-note">默认 β₁ = 0.9 · 纵向一正一负互相抵消，横向同向坡度稳定保留；抑制震荡后可承受更大步幅</span>
+    </div>
+    <p>
+      点击下面的实验台，让灰球 <strong>SGD</strong> 和蓝球 <strong>Momentum</strong> 在同一条峡谷里同时起跑。你还可以把 β₁ 拖到 0，看蓝球瞬间退化成灰球；或者打开「加入 Mini-batch 颠簸噪声」开关，看看动量怎么像汽车避震器一样把颠簸滤平。
+    </p>
+  </div>
+
+  <!-- LAB 3: SGD VS MOMENTUM -->
+  <div class="stage-wrap">
+    <div class="stage">
+      <div class="stage-head">
+        <div class="stage-title"><span class="stage-dot"></span>实验台 3 · 给小球装惯性：SGD vs Momentum 同屏竞速</div>
+        <div class="stage-hint">观察右侧实时矢量分解：纵向震荡如何抵消，横向推力如何叠加</div>
+      </div>
+      <div class="stage-body">
+        <div class="dual-grid wide-left">
+          <div class="canvas-box">
+            <div class="canvas-label">
+              <span>狭长峡谷 L(x, y) = 0.4x² + 10y² · 起点 (−4.0, 1.2)</span>
+              <span id="lab3-step-lbl" style="font-family:var(--mono);">Step 0</span>
+            </div>
+            <canvas id="canvas-lab3" height="300"></canvas>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-label">
+              <span>蓝球 Momentum 的速度记忆怎么帮它稳住方向？</span>
+            </div>
+            <canvas id="canvas-lab3-vec" height="300"></canvas>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn primary" id="lab3-play">开始竞速</button>
+          <button class="btn" id="lab3-step">单步 +1</button>
+          <button class="btn" id="lab3-reset">重置起点</button>
+          <div class="ctrl-group">
+            <span>学习率 lr</span>
+            <input type="range" id="lab3-lr" min="0.02" max="0.13" step="0.005" value="0.095" />
+            <span class="ctrl-val" id="lab3-lr-v">0.095</span>
+          </div>
+          <div class="ctrl-group">
+            <span>惯性 β₁</span>
+            <input type="range" id="lab3-beta" min="0" max="0.95" step="0.05" value="0.80" />
+            <span class="ctrl-val" id="lab3-beta-v">0.80</span>
+          </div>
+          <label class="toggle-pill">
+            <input type="checkbox" id="lab3-noise" />
+            <span>加入 Mini-batch 颠簸噪声</span>
+          </label>
+        </div>
+        <div class="narration" id="lab3-note">
+          当前设置 <strong>lr = 0.095</strong>：已预演前 24 步——灰球 SGD 在上下陡壁剧烈锯齿弹跳，蓝球 Momentum 靠惯性迅速抹平震荡。试着把 lr 拖过 <strong>0.105</strong>，看灰球直接飞出峡谷而蓝球依然平稳收敛！
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>
+      动量解决了一大半折返问题，可它还藏着一个硬伤：<strong>它在平缓方向和陡峭方向用的依然是同一把学习率尺子。</strong>
+    </p>
+    <p>
+      如果把峡谷再压窄——让纵向比横向陡 100 倍甚至 1000 倍，或者在语言模型里，「的」字每句话都出现、梯度铺天盖地，而一个生僻专业词隔几万句才出现一次、梯度微弱如蚊。只用统一的一把学习率尺子，要么把常见参数震飞，要么让生僻参数一辈子学不会。
+    </p>
+
+    <h2 id="sec-rmsprop">4. 加上独立限速器</h2>
+    <p>
+      怎么才能不用手工调几百亿个学习率，让机器<strong>自动给陡峭方向踩刹车、给平缓方向踩油门</strong>？
+    </p>
+    <p>
+      想法直白到令人拍案：给每个参数单独记一本账，记录它历史上<strong>梯度平方的移动平均值 <span class="math">v</span></strong>，用来衡量这个方向平时到底有多陡、多剧烈。迈步时，用当前梯度除以历史幅度的平方根 <span class="math">√v</span>：
+    </p>
+    <div class="formula-block">
+      <span class="math">v<sub>t</sub> = β₂ · v<sub>t−1</sub> + (1 − β₂) · g<sub>t</sub>²</span> &nbsp;&nbsp;，&nbsp;&nbsp; 实际步长 = <span class="math">lr · g<sub>t</sub> / (√v<sub>t</sub> + ε)</span>
+      <span class="formula-note">默认 β₂ = 0.999，ε = 10⁻⁸ 仅用于防止分母为 0</span>
+    </div>
+    <p>
+      把这步除法拆开看，它干的事情极其清爽：
+    </p>
+    <p>
+      在<strong>陡峭的 <span class="math">y</span> 方向</strong>，历史梯度很大，所以 <span class="math">√v<sub>y</sub></span> 也很大，一除就把过猛的步子自动压小，等于踩了一脚智能刹车；在<strong>平缓的 <span class="math">x</span> 方向</strong>，历史梯度很小，所以 <span class="math">√v<sub>x</sub></span> 也很小，一除反而把步子放大，等于踩了一脚自动油门。这就是经典算法 <strong>RMSProp</strong> 的核心。
+    </p>
+    <p>
+      拖动下面实验台里的「峡谷陡峭倍数」滑块，把悬殊度从 5 倍一路拉到 100 倍，盯住右侧那两组柱子：不管原始梯度相差多悬殊，除以 <span class="math">√v</span> 之后，两个方向的真实迈步幅度立刻被拉成齐平——<strong>在算法眼里，狭长峡谷瞬间被“揉圆”成了一口对称的圆碗！</strong>
+    </p>
+  </div>
+
+  <!-- LAB 4: ADAPTIVE SCALING / RMSPROP DASHBOARD -->
+  <div class="stage-wrap">
+    <div class="stage">
+      <div class="stage-head">
+        <div class="stage-title"><span class="stage-dot purple"></span>实验台 4 · 独立限速器：把 100 倍狭长峡谷“揉”成圆碗</div>
+        <div class="stage-hint">拖动陡峭倍数，看原始梯度与除以 √v 后的实际步长对比</div>
+      </div>
+      <div class="stage-body">
+        <div class="dual-grid equal">
+          <div class="canvas-box">
+            <div class="canvas-label">
+              <span>同用 lr = 0.14 走 28 步：SGD vs RMSProp 真实轨迹</span>
+              <span id="lab4-ratio-lbl" style="color: var(--purple);">陡峭比 25×</span>
+            </div>
+            <canvas id="canvas-lab4-map" height="290"></canvas>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-label">
+              <span>独立限速器实时仪表盘：除以 √v 前后对比</span>
+            </div>
+            <canvas id="canvas-lab4-bars" height="290"></canvas>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <span>峡谷陡峭倍数</span>
+            <input type="range" id="lab4-ratio" min="5" max="100" step="5" value="25" style="width: 170px;" />
+            <span class="ctrl-val" id="lab4-ratio-v">25×</span>
+          </div>
+          <button class="btn" data-ratio="5">5× 温和</button>
+          <button class="btn active" data-ratio="25">25× 狭长</button>
+          <button class="btn red" data-ratio="80">80× 悬崖 · SGD 崩飞</button>
+        </div>
+        <div class="narration" id="lab4-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2 id="sec-adam">5. 合体成 Adam</h2>
+    <p>
+      把前面两块补丁装进同一个引擎里——用 <strong>Momentum 的 <span class="math">m<sub>t</sub></span></strong> 管「方向稳不稳」，用 <strong>RMSProp 的 <span class="math">v<sub>t</sub></span></strong> 管「每个参数步幅该放大还是缩小」——你就已经亲手发明了 90% 的 <strong>Adam</strong>。
+    </p>
+    <p>
+      但真正写进代码一跑，前几步会立刻冒出一个隐蔽的小 Bug：第 0 步刚开始时，算法没有任何历史记忆，只能把 <span class="math">m₀ = 0</span>、<span class="math">v₀ = 0</span> 填成 0。
+    </p>
+    <p>
+      假设第 1 步真实的梯度是 10。按公式算出来的第一份记忆却是：
+    </p>
+    <div class="formula-block">
+      <span class="math">m₁ = 0.9 × 0 + 0.1 × 10 = 1.0</span> &nbsp;·&nbsp; 被初始的 0 硬拉低了 <strong>10 倍</strong><br/>
+      <span class="math">v₁ = 0.999 × 0 + 0.001 × 100 = 0.1</span> &nbsp;·&nbsp; 被初始的 0 硬拉低了 <strong>1000 倍</strong>
+    </div>
+    <p>
+      开局前几步不仅两个记忆都被初始 0 拉低，而且失真程度严重不对称：分子 <span class="math">m₁</span> 被拉低了 <strong>10 倍</strong>，可分母 <span class="math">√v₁</span> 却被拉低了 <strong>√1000 ≈ 31.6 倍</strong>！分子只缩水 10 倍、分母却缩水 31.6 倍，一相除反而让开局步幅暴冲到正常值的 <strong>3.2 倍甚至 6.6 倍</strong>，在弯谷里极易一步冲上崖壁。怎么修？只需分别除以目前真正吸收进来的权重占比 <span class="math">1 − β<sup>t</sup></span>，把掺进去的初始 0 水分同步挤干：
+    </p>
+    <div class="formula-block">
+      <span class="math">m̂<sub>t</sub> = m<sub>t</sub> / (1 − β₁<sup>t</sup>)</span> &nbsp;&nbsp;，&nbsp;&nbsp; <span class="math">v̂<sub>t</sub> = v<sub>t</sub> / (1 − β₂<sup>t</sup>)</span> &nbsp;&nbsp;，&nbsp;&nbsp; <span class="math">θ<sub>t</sub> = θ<sub>t−1</sub> − lr · m̂<sub>t</sub> / (√v̂<sub>t</sub> + ε)</span>
+      <span class="formula-note">第 1 步同步还原 m̂₁ = 10、v̂₁ = 100，开局步幅稳在 1.0× · 跑过几百步后 βᵗ → 0，纠偏自动隐身</span>
+    </div>
+    <p>
+      这就是今天称霸深度学习与大模型训练的完整 <strong>Adam 算法</strong>——每一行公式都不是凭空降落的，背后恰好对应三句大白话：<strong>记惯性稳方向、记幅度平尺度、去零偏稳冷启动</strong>。
+    </p>
+    <p>
+      现在进入终极竞技场：在同一块画布上，你可以<strong>点击任意位置放起点</strong>，切换「狭长峡谷」「香蕉弯谷」「平坦鞍点」三种经典地狱地形，让 <strong>SGD、Momentum、RMSProp、Adam</strong> 四位选手在<strong>完全相同的学习率</strong>下同场竞技；切到「香蕉弯谷」后关掉冷启动纠偏，还能亲眼看到开局步幅暴冲带来的 Loss 尖峰。
+    </p>
+  </div>
+
+  <!-- LAB 5: 4-OPTIMIZER ARENA + BIAS CORRECTION CURVE -->
+  <div class="stage-wrap">
+    <div class="stage">
+      <div class="stage-head">
+        <div class="stage-title"><span class="stage-dot green"></span>实验台 5 · 四强优化器竞技场：SGD vs Momentum vs RMSProp vs Adam</div>
+        <div class="stage-hint">点击左侧地形任意位置即可重设起点 · 支持 3 大经典地形切换</div>
+      </div>
+      <div class="stage-body">
+        <div class="controls" style="margin-top: 0; margin-bottom: 14px;">
+          <div class="ctrl-group">
+            <span>选择地形：</span>
+            <button class="btn active" data-surf="ravine">1. 狭长峡谷</button>
+            <button class="btn" data-surf="banana">2. 香蕉弯谷</button>
+            <button class="btn" data-surf="saddle">3. 平坦鞍点</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+            <label class="toggle-pill"><input type="checkbox" id="opt-sgd" checked /><span class="swatch" style="background:#64748b;"></span>SGD</label>
+            <label class="toggle-pill"><input type="checkbox" id="opt-mom" checked /><span class="swatch" style="background:#2563eb;"></span>Momentum</label>
+            <label class="toggle-pill"><input type="checkbox" id="opt-rms" checked /><span class="swatch" style="background:#ea580c;"></span>RMSProp</label>
+            <label class="toggle-pill"><input type="checkbox" id="opt-adam" checked /><span class="swatch" style="background:#059669;"></span>Adam</label>
+          </div>
+        </div>
+
+        <div class="dual-grid wide-left">
+          <div class="canvas-box">
+            <div class="canvas-label">
+              <span id="lab5-surf-desc">狭长峡谷：点击画面任意位置放置起点</span>
+              <span id="lab5-step-lbl" style="font-family:var(--mono);">Step 0</span>
+            </div>
+            <canvas id="canvas-lab5-map" class="interactive" height="360"></canvas>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-label">
+              <span>Loss 下降曲线与冷启动纠偏透视</span>
+            </div>
+            <canvas id="canvas-lab5-loss" height="190"></canvas>
+            <div class="canvas-label" style="margin-top: 12px;">
+              <span>为什么需要除以 1 − βᵗ：未纠偏开局步幅暴冲 3.2×～6.6×</span>
+            </div>
+            <canvas id="canvas-lab5-bias" height="156"></canvas>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn green" id="lab5-play">开始竞速</button>
+          <button class="btn" id="lab5-step">单步 +1</button>
+          <button class="btn" id="lab5-reset">重置</button>
+          <div class="ctrl-group">
+            <span>统一学习率 lr</span>
+            <input type="range" id="lab5-lr" min="0.02" max="0.16" step="0.005" value="0.12" />
+            <span class="ctrl-val" id="lab5-lr-v">0.120</span>
+          </div>
+          <label class="toggle-pill">
+            <input type="checkbox" id="lab5-bias-on" checked />
+            <span>Adam 开启冷启动纠偏</span>
+          </label>
+        </div>
+
+        <div class="metric-strip">
+          <div class="metric-card">
+            <div class="metric-k"><span class="swatch" style="background:#64748b;"></span> SGD 灰球</div>
+            <div class="metric-v" id="m-sgd-loss">-</div>
+            <div class="metric-sub" id="m-sgd-pos">等待起跑</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-k"><span class="swatch" style="background:#2563eb;"></span> Momentum 蓝球</div>
+            <div class="metric-v" id="m-mom-loss">-</div>
+            <div class="metric-sub" id="m-mom-pos">等待起跑</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-k"><span class="swatch" style="background:#ea580c;"></span> RMSProp 橙球</div>
+            <div class="metric-v" id="m-rms-loss">-</div>
+            <div class="metric-sub" id="m-rms-pos">等待起跑</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-k"><span class="swatch" style="background:#059669;"></span> Adam 绿球</div>
+            <div class="metric-v" id="m-adam-loss">-</div>
+            <div class="metric-sub" id="m-adam-pos">等待起跑</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 6: PUTTING IT TOGETHER & MINIMAL CODE -->
+  <!-- ====================================================================== -->
+  <div class="prose">
+    <h2 id="sec-code">6. 全景总结与代码</h2>
+    <p>
+      把今天这两大主角并排放在一张表里，整个现代深度学习的训练引擎就彻底清晰了：
+    </p>
+    <table class="cmp-table">
+      <thead>
+        <tr>
+          <th style="width: 19%;">演进阶段</th>
+          <th style="width: 26%;">干了一件什么事</th>
+          <th style="width: 28%;">解决了什么痛点</th>
+          <th style="width: 27%;">核心公式直觉</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>反向传播</strong></td>
+          <td>倒序走一遍计算图算齐所有梯度</td>
+          <td>替代逐个参数微扰试错，算力从 N 遍降到 2 遍</td>
+          <td>局部放大倍数沿路连乘</td>
+        </tr>
+        <tr>
+          <td><strong>Momentum</strong></td>
+          <td>维护历史梯度移动平均 <span class="math">m<sub>t</sub></span></td>
+          <td>抵消峡谷上下震荡，滤平随机噪声，沿平坦方向加速</td>
+          <td>90% 旧惯性 + 10% 新坡度</td>
+        </tr>
+        <tr>
+          <td><strong>RMSProp</strong></td>
+          <td>维护历史梯度平方均值 <span class="math">v<sub>t</sub></span></td>
+          <td>给每个参数配独立限速器，陡方向刹车、平方向油门</td>
+          <td>步幅除以历史幅度的平方根</td>
+        </tr>
+        <tr>
+          <td><strong>Adam</strong></td>
+          <td>合并 <span class="math">m<sub>t</sub></span>、<span class="math">v<sub>t</sub></span> 并加冷启动纠偏</td>
+          <td>同时兼顾稳方向、平尺度，并消除开局偏零误差</td>
+          <td>除以 <span class="math">1 − β<sup>t</sup></span> 挤干初始 0 的水分</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      顺带补一句你以后读大模型论文一定会遇到的名字：<strong>AdamW</strong>。它和 Adam 的区别只有一行——当模型为了防止过拟合需要给参数做轻微衰减时，Adam 把衰减项混进了梯度里，结果会被自适应分母 <span class="math">√v̂</span> 扭曲力度；AdamW 直接把衰减项拆出来乘在参数本体上，这就是大模型标配优化器的全部秘密。
+    </p>
+    <p>
+      最后，把我们刚才亲手玩过的「2 层带 ReLU 微型网络反向传播 + 手写 Adam 优化器」合在一起，剥去一切框架魔法，纯 Python 核心执行代码只有下面这 24 行：
+    </p>
+
+    <div class="code-wrap">
+      <div class="code-head">
+        <span>backprop_plus_adam.py · 纯 Python 零依赖即可直接运行</span>
+        <button class="copy-btn" id="btn-copy-code">复制代码</button>
+      </div>
+      <pre id="code-snippet"><span class="c-kw">import</span> math
+
+<span class="c-cm"># 1. 样本与初始参数：输入 x=2，目标 y=10</span>
+x, y = <span class="c-num">2.0</span>, <span class="c-num">10.0</span>
+params = [<span class="c-num">1.5</span>, <span class="c-num">1.0</span>, <span class="c-num">2.0</span>]  <span class="c-cm"># [w1, b1, w2]</span>
+
+<span class="c-cm"># 2. Adam 状态记忆：一阶惯性 m、二阶幅度 v</span>
+m, v = [<span class="c-num">0.0</span>, <span class="c-num">0.0</span>, <span class="c-num">0.0</span>], [<span class="c-num">0.0</span>, <span class="c-num">0.0</span>, <span class="c-num">0.0</span>]
+lr, b1, b2, eps = <span class="c-num">0.03</span>, <span class="c-num">0.9</span>, <span class="c-num">0.999</span>, <span class="c-num">1e-8</span>
+
+<span class="c-kw">for</span> epoch <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-num">1</span>, <span class="c-num">61</span>):
+    w1, b1_p, w2 = params
+    <span class="c-cm"># 前向传播：一路算出预测值与平方误差</span>
+    z = w1 * x + b1_p
+    h = z <span class="c-kw">if</span> z > <span class="c-num">0</span> <span class="c-kw">else</span> <span class="c-num">0.0</span>          <span class="c-cm"># ReLU 阀门</span>
+    y_hat = w2 * h
+    loss = (y_hat - y) ** <span class="c-num">2</span>
+
+    <span class="c-cm"># 反向传播：从终点 L 倒序连乘，一趟算齐 3 个梯度</span>
+    d_yhat = <span class="c-num">2.0</span> * (y_hat - y)
+    d_w2 = d_yhat * h                <span class="c-cm"># 乘法门：交换乘另一条腿 h</span>
+    d_h  = d_yhat * w2
+    d_z  = d_h <span class="c-kw">if</span> z > <span class="c-num">0</span> <span class="c-kw">else</span> <span class="c-num">0.0</span>     <span class="c-cm"># ReLU 阀门：大于 0 放行，否则归 0</span>
+    grads = [d_z * x, d_z, d_w2]     <span class="c-cm"># [dw1, db1, dw2]</span>
+
+    <span class="c-cm"># Adam 更新：记惯性 -> 记幅度 -> 去冷启动偏零 -> 自适应迈步</span>
+    <span class="c-kw">for</span> i <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-num">3</span>):
+        m[i] = b1 * m[i] + (<span class="c-num">1</span> - b1) * grads[i]
+        v[i] = b2 * v[i] + (<span class="c-num">1</span> - b2) * (grads[i] ** <span class="c-num">2</span>)
+        m_hat = m[i] / (<span class="c-num">1</span> - b1 ** epoch)
+        v_hat = v[i] / (<span class="c-num">1</span> - b2 ** epoch)
+        params[i] -= lr * m_hat / (math.sqrt(v_hat) + eps)
+
+    <span class="c-kw">if</span> epoch <span class="c-kw">in</span> (<span class="c-num">1</span>, <span class="c-num">10</span>, <span class="c-num">25</span>, <span class="c-num">50</span>, <span class="c-num">60</span>):
+        <span class="c-fn">print</span>(<span class="c-num">f"Epoch {epoch:2d} | Loss = {loss:6.4f} | y_hat = {y_hat:6.3f}"</span>)</pre>
+    </div>
+  </div>
+
+  <div class="footer-nav">
+    <a href="../ch01/01_intro.html">← 回看第 1 讲：直线猜房租</a>
+    <a href="../index.html">返回课程首页 →</a>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function setupCanvas(canvas, cssH) {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width || 600));
+    const h = cssH;
+    canvas.width = Math.round(w * DPR);
+    canvas.height = Math.round(h * DPR);
+    canvas.style.height = h + "px";
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, lw, dashed) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lw || 2;
+    if (dashed) ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const hl = 8;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - Math.PI / 6), y2 - hl * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x2 - hl * Math.cos(ang + Math.PI / 6), y2 - hl * Math.sin(ang + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* =========================================================================
+   * LAB 1: PERTURBATION RIPPLE + COMPUTE COST COMPARISON
+   * ========================================================================= */
+  const lab1Canvas = document.getElementById("canvas-lab1");
+  const lab1CostCanvas = document.getElementById("canvas-lab1-cost");
+  const lab1Status = document.getElementById("lab1-status");
+  const lab1Note = document.getElementById("lab1-note");
+
+  let lab1State = { active: "w1", anim: 1, scale: 3 };
+  let lab1RAF = null;
+
+  function evalTiny(w1, b1, w2) {
+    const x = 2.0, y = 10.0;
+    const h = w1 * x + b1;
+    const yhat = w2 * h;
+    const loss = (yhat - y) * (yhat - y);
+    return { x, y, h, yhat, loss };
+  }
+
+  function drawLab1() {
+    const { ctx, w, h } = setupCanvas(lab1Canvas, 270);
+    ctx.clearRect(0, 0, w, h);
+
+    const base = evalTiny(1.5, 1.0, 2.0);
+    const eps = 0.01;
+    let cur = base;
+    let activeIdx = -1; // 0:w1, 1:b1, 2:w2
+    if (lab1State.active === "w1") { cur = evalTiny(1.5 + eps, 1.0, 2.0); activeIdx = 0; }
+    if (lab1State.active === "b1") { cur = evalTiny(1.5, 1.0 + eps, 2.0); activeIdx = 1; }
+    if (lab1State.active === "w2") { cur = evalTiny(1.5, 1.0, 2.0 + eps); activeIdx = 2; }
+
+    const p = lab1State.anim; // 0..1 ripple progress
+    const cy = 128;
+    const xs = [w * 0.10, w * 0.34, w * 0.62, w * 0.88];
+    const bw = Math.min(106, w * 0.21);
+    const bh = 62;
+
+    // Connectors (only light downstream edges actually impacted by the nudged parameter)
+    for (let i = 0; i < 3; i++) {
+      const startEdge = (activeIdx === 2) ? 2 : 1;
+      const lit = activeIdx >= 0 && i >= startEdge && p > (i - startEdge) * 0.35 + 0.12;
+      const x1 = xs[i] + bw / 2 + 2;
+      const x2 = xs[i + 1] - bw / 2 - 4;
+      drawArrow(ctx, x1, cy, x2, cy, lit ? "#ea580c" : "#cbd5e1", lit ? 3 : 2, false);
+    }
+
+    // Parameter tags feeding in
+    const paramDefs = [
+      { key: "w1", lbl: "w₁ = 1.5", x: xs[1] - 48, y: 34, targetX: xs[1] - 18, lit: activeIdx === 0 },
+      { key: "b1", lbl: "b₁ = 1.0", x: xs[1] + 48, y: 34, targetX: xs[1] + 18, lit: activeIdx === 1 },
+      { key: "w2", lbl: "w₂ = 2.0", x: xs[2], y: 34, targetX: xs[2], lit: activeIdx === 2 },
+    ];
+    paramDefs.forEach(pd => {
+      drawArrow(ctx, pd.x, pd.y + 18, pd.targetX, cy - bh / 2 - 3, pd.lit ? "#ea580c" : "#94a3b8", pd.lit ? 2.6 : 1.5);
+      roundRect(ctx, pd.x - 42, pd.y - 14, 84, 30, 8);
+      ctx.fillStyle = pd.lit ? "#fff7ed" : "#f8fafc";
+      ctx.fill();
+      ctx.strokeStyle = pd.lit ? "#ea580c" : "#cbd5e1";
+      ctx.lineWidth = pd.lit ? 2 : 1.2;
+      ctx.stroke();
+      ctx.fillStyle = pd.lit ? "#c2410c" : "#334155";
+      ctx.font = "700 11.5px " + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(pd.lit ? pd.lbl + " +0.01" : pd.lbl, pd.x, pd.y + 1);
+    });
+
+    // Main 4 stage nodes
+    const nodes = [
+      { title: "输入 x", val: "2.00", delta: 0, lit: false, col: "#475569", bg: "#f8fafc", bd: "#cbd5e1" },
+      { title: "中间 h = w₁x+b₁", val: cur.h.toFixed(2), delta: cur.h - base.h, lit: activeIdx >= 0 && activeIdx <= 1 && p > 0.25, col: "#1d4ed8", bg: "#eff6ff", bd: "#93c5fd" },
+      { title: "预测 ŷ = w₂h", val: cur.yhat.toFixed(2), delta: cur.yhat - base.yhat, lit: activeIdx >= 0 && p > 0.55, col: "#7c3aed", bg: "#f5f3ff", bd: "#c4b5fd" },
+      { title: "误差 L = (ŷ−10)²", val: cur.loss.toFixed(3), delta: cur.loss - base.loss, lit: activeIdx >= 0 && p > 0.85, col: "#dc2626", bg: "#fef2f2", bd: "#fca5a5" },
+    ];
+
+    nodes.forEach((n, idx) => {
+      const rx = xs[idx] - bw / 2;
+      const ry = cy - bh / 2;
+      roundRect(ctx, rx, ry, bw, bh, 12);
+      ctx.fillStyle = n.lit ? "#fff7ed" : n.bg;
+      ctx.fill();
+      ctx.strokeStyle = n.lit ? "#ea580c" : n.bd;
+      ctx.lineWidth = n.lit ? 2.4 : 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily;
+      ctx.fillText(n.title, xs[idx], ry + 18);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 16px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      ctx.fillText(n.val, xs[idx], ry + 42);
+
+      if (n.lit && Math.abs(n.delta) > 1e-9) {
+        const sign = n.delta > 0 ? "+" : "";
+        const dStr = "Δ = " + sign + n.delta.toFixed(idx === 3 ? 4 : 2);
+        roundRect(ctx, xs[idx] - 48, ry + bh + 10, 96, 24, 12);
+        ctx.fillStyle = idx === 3 ? "#fef2f2" : "#fff7ed";
+        ctx.fill();
+        ctx.strokeStyle = idx === 3 ? "#fca5a5" : "#fdba74";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = idx === 3 ? "#b91c1c" : "#c2410c";
+        ctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
+        ctx.fillText(dStr, xs[idx], ry + bh + 22);
+      }
+    });
+
+    // Bottom summary pill
+    if (activeIdx >= 0 && p >= 0.95) {
+      const ratio = (cur.loss - base.loss) / eps;
+      const name = lab1State.active === "w1" ? "w₁" : (lab1State.active === "b1" ? "b₁" : "w₂");
+      roundRect(ctx, 18, h - 40, w - 36, 30, 8);
+      ctx.fillStyle = "#ecfdf5";
+      ctx.fill();
+      ctx.strokeStyle = "#6ee7b7";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = "#065f46";
+      ctx.font = "700 13px " + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "center";
+      ctx.fillText(`实测变化率 ΔL / Δ${name} = ${(cur.loss - base.loss).toFixed(4)} / 0.01 = ${ratio.toFixed(2)} · 为此重跑了整条流水线 1 遍`, w / 2, h - 25);
+    }
+  }
+
+  function drawLab1Cost() {
+    const { ctx, w, h } = setupCanvas(lab1CostCanvas, 270);
+    ctx.clearRect(0, 0, w, h);
+
+    const N = lab1State.scale;
+    const labels = { 3: "3 个参数", 1000: "1 千参数", 1000000: "100 万参数", 100000000000: "1000 亿参数" };
+    const naiveStr = { 3: "跑 4 遍", 1000: "跑 1,001 遍", 1000000: "跑 100 万遍", 100000000000: "跑 1000 亿遍" };
+    const logMax = Math.log10(1e11 + 1);
+    const naiveFrac = Math.max(0.08, Math.log10(N + 1) / logMax);
+    const bpFrac = Math.max(0.05, Math.log10(2) / logMax);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "700 13.5px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillText("当前规模：" + labels[N], 18, 28);
+
+    const barX = 18, barW = w - 36;
+
+    // Bar 1: Naive perturbation
+    ctx.fillStyle = "#b91c1c";
+    ctx.font = "700 12.5px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillText("蠢办法 · 逐个抖动重跑", barX, 66);
+    roundRect(ctx, barX, 76, barW, 34, 8);
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fill();
+    roundRect(ctx, barX, 76, Math.max(64, barW * naiveFrac), 34, 8);
+    ctx.fillStyle = "#ef4444";
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 13px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillText(naiveStr[N], barX + 10, 98);
+
+    // Bar 2: Backprop
+    ctx.fillStyle = "#047857";
+    ctx.font = "700 12.5px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillText("反向传播 · 前向 1 遍 + 反向 1 遍", barX, 146);
+    roundRect(ctx, barX, 156, barW, 34, 8);
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fill();
+    roundRect(ctx, barX, 156, Math.max(76, barW * bpFrac), 34, 8);
+    ctx.fillStyle = "#059669";
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 13px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillText("永远 2 遍", barX + 10, 178);
+
+    // Speedup callout
+    roundRect(ctx, barX, 212, barW, 42, 10);
+    ctx.fillStyle = "#eff6ff";
+    ctx.fill();
+    ctx.strokeStyle = "#bfdbfe";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    const speedup = N === 3 ? "2×" : (N === 1000 ? "500×" : (N === 1000000 ? "50 万倍" : "500 亿倍"));
+    ctx.fillStyle = "#1e3a8a";
+    ctx.font = "700 13px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "center";
+    ctx.fillText(`反向传播提速约 ${speedup} · 柱长按对数刻度绘制`, w / 2, 237);
+  }
+
+  function triggerLab1(key) {
+    lab1State.active = key;
+    lab1State.anim = 0;
+    const names = { w1: "w₁", b1: "b₁", w2: "w₂" };
+    lab1Status.textContent = `正在抖动 ${names[key]} +0.01...`;
+    if (lab1RAF) cancelAnimationFrame(lab1RAF);
+    const start = performance.now();
+    function tick(now) {
+      lab1State.anim = Math.min(1, (now - start) / 680);
+      drawLab1();
+      if (lab1State.anim < 1) {
+        lab1RAF = requestAnimationFrame(tick);
+      } else {
+        lab1Status.textContent = `已完成 ${names[key]} 扰动传播`;
+        if (key === "w1") {
+          lab1Note.innerHTML = "<strong>观察结果：</strong>w₁ 动 +0.01 → 乘以 x=2 让 h 动 +0.02 → 乘以 w₂=2 让 ŷ 动 +0.04 → 乘以 2e=−4 让误差 L 变化约 −0.16，变化率刚好约等于 <strong>2 × 2 × (−4) = −16</strong>。";
+        } else if (key === "b1") {
+          lab1Note.innerHTML = "<strong>观察结果：</strong>b₁ 动 +0.01 → 加法原样传递让 h 动 +0.01 → 乘以 w₂=2 让 ŷ 动 +0.02 → 误差 L 变化约 −0.08。注意后半段「h → ŷ → L」和刚才抖动 w₁ 走的是<strong>同一条路</strong>！";
+        } else {
+          lab1Note.innerHTML = "<strong>观察结果：</strong>w₂ 动 +0.01 → 前半段 h=4 根本没变，直接乘上 h=4 让 ŷ 动 +0.04 → 误差 L 变化约 −0.16，变化率同样约等于 <strong>−16</strong>。";
+        }
+      }
+    }
+    lab1RAF = requestAnimationFrame(tick);
+  }
+
+  document.getElementById("btn-nudge-w1").addEventListener("click", () => triggerLab1("w1"));
+  document.getElementById("btn-nudge-b1").addEventListener("click", () => triggerLab1("b1"));
+  document.getElementById("btn-nudge-w2").addEventListener("click", () => triggerLab1("w2"));
+  document.getElementById("btn-nudge-reset").addEventListener("click", () => {
+    if (lab1RAF) { cancelAnimationFrame(lab1RAF); lab1RAF = null; }
+    lab1State.active = null;
+    lab1State.anim = 0;
+    lab1Status.textContent = "已复原默认参数 · 点击下方按钮测试扰动";
+    lab1Note.innerHTML = "点左边的 <strong>抖动 w₁ +0.01</strong> 试试：你会发现 w₁ 动 0.01，h 跟着动 0.02，ŷ 跟着动 0.04，最终误差 L 变化约 −0.16，变化率就是 <strong>−16</strong>。但这套做法每测 1 个参数都要重跑 1 遍网络，换成 1000 亿参数大模型就要重跑 1000 亿遍，彻底算不动。";
+    drawLab1();
+  });
+  document.querySelectorAll("[data-scale]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-scale]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      lab1State.scale = Number(btn.getAttribute("data-scale"));
+      drawLab1Cost();
+    });
+  });
+
+  /* =========================================================================
+   * LAB 2: INTERACTIVE BACKPROP COMPUTATION GRAPH WITH RELU
+   * ========================================================================= */
+  const bpCanvas = document.getElementById("canvas-lab2");
+  const bpNarration = document.getElementById("bp-narration");
+  const bpW1El = document.getElementById("bp-w1");
+  const bpB1El = document.getElementById("bp-b1");
+  const bpW2El = document.getElementById("bp-w2");
+  let bpStep = 11; // 0..11 (1..6 forward, 7..11 backward)
+  let bpTimer = null;
+
+  function computeBP(w1, b1, w2) {
+    const x = 2.0, y = 10.0;
+    const p = w1 * x;
+    const z = p + b1;
+    const reluOpen = z > 0;
+    const h = reluOpen ? z : 0.0;
+    const yhat = w2 * h;
+    const e = yhat - y;
+    const L = e * e;
+
+    const dL = 1.0;
+    const de = 2.0 * e * dL;
+    const dyhat = de;
+    const dw2 = dyhat * h;
+    const dh = dyhat * w2;
+    const dz = reluOpen ? dh : 0.0;
+    const db1 = dz;
+    const dp = dz;
+    const dw1 = dp * x;
+
+    // Numerical verification (central difference, eps=1e-4)
+    const eps = 1e-4;
+    const fLoss = (a, b, c) => {
+      const zv = a * x + b;
+      const hv = zv > 0 ? zv : 0.0;
+      const diff = c * hv - y;
+      return diff * diff;
+    };
+    const nw1 = (fLoss(w1 + eps, b1, w2) - fLoss(w1 - eps, b1, w2)) / (2 * eps);
+    const nb1 = (fLoss(w1, b1 + eps, w2) - fLoss(w1, b1 - eps, w2)) / (2 * eps);
+    const nw2 = (fLoss(w1, b1, w2 + eps) - fLoss(w1, b1, w2 - eps)) / (2 * eps);
+
+    return { x, y, w1, b1, w2, p, z, reluOpen, h, yhat, e, L, dL, de, dyhat, dw2, dh, dz, db1, dp, dw1, nw1, nb1, nw2 };
+  }
+
+  function fmt(v) {
+    const r = Math.abs(v) < 1e-9 ? 0 : v;
+    return Number.isInteger(r) ? r.toFixed(0) : r.toFixed(2).replace(/\.?0+$/, "");
+  }
+
+  function drawLab2() {
+    const w1 = parseFloat(bpW1El.value);
+    const b1 = parseFloat(bpB1El.value);
+    const w2 = parseFloat(bpW2El.value);
+    document.getElementById("bp-w1-v").textContent = w1.toFixed(1);
+    document.getElementById("bp-b1-v").textContent = b1.toFixed(1);
+    document.getElementById("bp-w2-v").textContent = w2.toFixed(1);
+
+    const g = computeBP(w1, b1, w2);
+    const atCusp = Math.abs(g.z) < 1e-9;
+    document.getElementById("bp-gw1").textContent = g.dw1.toFixed(2);
+    document.getElementById("bp-gb1").textContent = g.db1.toFixed(2);
+    document.getElementById("bp-gw2").textContent = g.dw2.toFixed(2);
+    document.getElementById("bp-nw1").textContent = atCusp ? "拐点 z=0 · 左导0/右导非0" : ("微扰验算：" + g.nw1.toFixed(2));
+    document.getElementById("bp-nb1").textContent = atCusp ? "拐点 z=0 · 左导0/右导非0" : ("微扰验算：" + g.nb1.toFixed(2));
+    document.getElementById("bp-nw2").textContent = "微扰验算：" + g.nw2.toFixed(2);
+    document.getElementById("bp-loss").textContent = g.L.toFixed(2);
+    document.getElementById("bp-yhat").textContent = "预测值 ŷ = " + g.yhat.toFixed(2);
+
+    const { ctx, w, h } = setupCanvas(bpCanvas, 385);
+    ctx.clearRect(0, 0, w, h);
+
+    // Responsive 6-column layout along main row + param row above
+    const mainY = 232;
+    const paramY = 86;
+    const cols = [0.09, 0.24, 0.40, 0.56, 0.73, 0.90].map(f => f * w);
+    const nw = Math.min(110, w * 0.135);
+    const nh = 76;
+
+    // Top phase indicator bar
+    const phaseText = bpStep === 0 ? "第 0 / 11 步 · 准备就绪"
+      : bpStep <= 6 ? `前向传播第 ${bpStep} / 6 站 · 蓝色向右计算数值`
+      : `反向传播第 ${bpStep - 6} / 5 站 · 红橙色向左分摊梯度责任`;
+    roundRect(ctx, 16, 12, Math.min(410, w - 32), 26, 13);
+    ctx.fillStyle = bpStep <= 6 ? "#eff6ff" : (bpStep >= 9 && !g.reluOpen ? "#fef2f2" : "#fff7ed");
+    ctx.fill();
+    ctx.strokeStyle = bpStep <= 6 ? "#93c5fd" : (bpStep >= 9 && !g.reluOpen ? "#fca5a5" : "#fdba74");
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = bpStep <= 6 ? "#1d4ed8" : (bpStep >= 9 && !g.reluOpen ? "#b91c1c" : "#c2410c");
+    ctx.font = "700 12px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(phaseText, 28, 25);
+
+    // Draw main horizontal forward edges + backward dashed edges
+    const edgeMeta = [
+      { fwdStep: 1, bwdStep: 99, bwdVal: g.dp, mult: "" },
+      { fwdStep: 2, bwdStep: 10, bwdVal: g.dz, mult: "×1" },
+      { fwdStep: 3, bwdStep: 9, bwdVal: g.dh, mult: g.reluOpen ? "×1" : "×0" },
+      { fwdStep: 4, bwdStep: 8, bwdVal: g.dyhat, mult: "×w₂" },
+      { fwdStep: 5, bwdStep: 7, bwdVal: g.de, mult: "×2e" },
+    ];
+    for (let i = 0; i < 5; i++) {
+      const x1 = cols[i] + nw / 2 + 2;
+      const x2 = cols[i + 1] - nw / 2 - 4;
+      const fwdLit = bpStep >= edgeMeta[i].fwdStep;
+      const bwdLit = bpStep >= edgeMeta[i].bwdStep;
+      drawArrow(ctx, x1, mainY - 12, x2, mainY - 12, fwdLit ? "#2563eb" : "#e2e8f0", fwdLit ? 2.4 : 1.6);
+      if (bwdLit) {
+        const isDead = !g.reluOpen && i <= 2;
+        const bcol = isDead ? "#94a3b8" : "#ea580c";
+        drawArrow(ctx, x2, mainY + 14, x1, mainY + 14, bcol, 2.4, true);
+        if (edgeMeta[i].mult) {
+          ctx.fillStyle = isDead ? "#94a3b8" : "#c2410c";
+          ctx.font = "700 10.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
+          ctx.textAlign = "center";
+          ctx.fillText(edgeMeta[i].mult, (x1 + x2) / 2, mainY + 30);
+        }
+      }
+    }
+
+    // Parameter nodes (w1, b1, w2) above main row
+    const params = [
+      { id: "w1", title: "参数 w₁", val: fmt(g.w1), grad: fmt(g.dw1), mult: "×x", x: cols[1], fwdAt: 1, bwdAt: 11, dead: !g.reluOpen },
+      { id: "b1", title: "参数 b₁", val: fmt(g.b1), grad: fmt(g.db1), mult: "×1", x: cols[2], fwdAt: 2, bwdAt: 10, dead: !g.reluOpen },
+      { id: "w2", title: "参数 w₂", val: fmt(g.w2), grad: fmt(g.dw2), mult: "×h", x: cols[4], fwdAt: 4, bwdAt: 8, dead: false },
+    ];
+    const pw = Math.min(108, w * 0.13);
+    const ph = 54;
+    params.forEach(pm => {
+      const fwdLit = bpStep >= pm.fwdAt;
+      const bwdLit = bpStep >= pm.bwdAt;
+      drawArrow(ctx, pm.x - 10, paramY + ph / 2 + 2, pm.x - 10, mainY - nh / 2 - 4, fwdLit ? "#2563eb" : "#e2e8f0", fwdLit ? 2.2 : 1.5);
+      if (bwdLit) {
+        drawArrow(ctx, pm.x + 10, mainY - nh / 2 - 2, pm.x + 10, paramY + ph / 2 + 4, pm.dead ? "#94a3b8" : "#ea580c", 2.4, true);
+        ctx.fillStyle = pm.dead ? "#94a3b8" : "#c2410c";
+        ctx.font = "700 10.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pm.mult, pm.x + 18, (paramY + ph / 2 + mainY - nh / 2) / 2);
+      }
+      roundRect(ctx, pm.x - pw / 2, paramY - ph / 2, pw, ph, 10);
+      ctx.fillStyle = bwdLit ? (pm.dead ? "#f1f5f9" : "#fff7ed") : "#f8fafc";
+      ctx.fill();
+      ctx.strokeStyle = bwdLit ? (pm.dead ? "#94a3b8" : "#ea580c") : "#cbd5e1";
+      ctx.lineWidth = bwdLit ? 2.2 : 1.4;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#475569";
+      ctx.font = "700 11px " + getComputedStyle(document.body).fontFamily;
+      ctx.fillText(pm.title, pm.x, paramY - 12);
+
+      ctx.fillStyle = "#1d4ed8";
+      ctx.font = "800 13px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      ctx.fillText(pm.val, pm.x, paramY + 4);
+
+      if (bwdLit) {
+        ctx.fillStyle = pm.dead ? "#dc2626" : "#c2410c";
+        ctx.font = "800 11.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
+        ctx.fillText("锅 " + pm.grad, pm.x, paramY + 19);
+      }
+    });
+
+    // 6 Main nodes
+    const mainNodes = [
+      { name: "输入 x", op: "固定特征", fwd: fmt(g.x), bwd: null, fwdAt: 1, bwdAt: 99, highlightAt: 1 },
+      { name: "乘法 p", op: "w₁ × x", fwd: fmt(g.p), bwd: fmt(g.dp), fwdAt: 1, bwdAt: 10, dead: !g.reluOpen },
+      { name: "加法 z", op: "p + b₁", fwd: fmt(g.z), bwd: fmt(g.dz), fwdAt: 2, bwdAt: 9, dead: !g.reluOpen },
+      { name: "ReLU h", op: g.reluOpen ? "开关：开" : "开关：关！", fwd: fmt(g.h), bwd: fmt(g.dh), fwdAt: 3, bwdAt: 8, isRelu: true },
+      { name: "预测 ŷ", op: "w₂ × h", fwd: fmt(g.yhat), bwd: fmt(g.dyhat), fwdAt: 4, bwdAt: 7 },
+      { name: "误差 L", op: "(ŷ − 10)²", fwd: fmt(g.L), bwd: "1", fwdAt: 5, bwdAt: 7, isLoss: true },
+    ];
+
+    mainNodes.forEach((nd, i) => {
+      const cx = cols[i];
+      const rx = cx - nw / 2;
+      const ry = mainY - nh / 2;
+      const fwdOn = bpStep >= nd.fwdAt;
+      const bwdOn = bpStep >= nd.bwdAt;
+      const isCurrent = (bpStep <= 6 && (nd.fwdAt === bpStep || (bpStep === 6 && i === 5))) || (bpStep >= 7 && nd.bwdAt === bpStep);
+
+      roundRect(ctx, rx, ry, nw, nh, 12);
+      if (nd.isRelu && !g.reluOpen && fwdOn) {
+        ctx.fillStyle = "#fef2f2";
+        ctx.strokeStyle = "#dc2626";
+      } else if (isCurrent) {
+        ctx.fillStyle = bpStep <= 6 ? "#eff6ff" : "#fff7ed";
+        ctx.strokeStyle = bpStep <= 6 ? "#2563eb" : "#ea580c";
+      } else if (bwdOn) {
+        ctx.fillStyle = nd.dead ? "#f8fafc" : "#fffbeb";
+        ctx.strokeStyle = nd.dead ? "#cbd5e1" : "#f59e0b";
+      } else if (fwdOn) {
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#93c5fd";
+      } else {
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#e2e8f0";
+      }
+      ctx.lineWidth = isCurrent ? 2.8 : 1.5;
+      ctx.stroke();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#334155";
+      ctx.font = "800 12px " + getComputedStyle(document.body).fontFamily;
+      ctx.fillText(nd.name, cx, ry + 16);
+
+      ctx.fillStyle = (nd.isRelu && !g.reluOpen) ? "#dc2626" : "#64748b";
+      ctx.font = "600 10.5px " + getComputedStyle(document.body).fontFamily;
+      ctx.fillText(nd.op, cx, ry + 31);
+
+      if (fwdOn) {
+        ctx.fillStyle = "#1d4ed8";
+        ctx.font = "800 13.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
+        ctx.fillText("值 " + nd.fwd, cx, ry + 48);
+      }
+      if (bwdOn && nd.bwd !== null) {
+        ctx.fillStyle = nd.dead ? "#94a3b8" : "#c2410c";
+        ctx.font = "800 12px " + getComputedStyle(document.body).getPropertyValue("--mono");
+        ctx.fillText("锅 " + nd.bwd, cx, ry + 64);
+      }
+    });
+
+    // Bottom step progress dots
+    const dotStart = w / 2 - 11 * 12;
+    for (let s = 1; s <= 11; s++) {
+      const dx = dotStart + s * 22;
+      const dy = h - 22;
+      ctx.beginPath();
+      ctx.arc(dx, dy, s === bpStep ? 6 : 4, 0, Math.PI * 2);
+      if (s <= 6) {
+        ctx.fillStyle = s <= bpStep ? "#2563eb" : "#dbeafe";
+      } else {
+        ctx.fillStyle = s <= bpStep ? "#ea580c" : "#ffedd5";
+      }
+      ctx.fill();
+    }
+
+    // Narration text per step
+    const scripts = [
+      { cls: "", html: "<strong>准备就绪：</strong>点击「下一步」开始前向计算，一路向右算出预测值和误差。" },
+      { cls: "", html: `<strong>前向第 1 站 · 乘法门：</strong>输入 x = 2 乘上权重 w₁ = ${fmt(g.w1)}，得到中间乘积 p = <strong>${fmt(g.p)}</strong>。` },
+      { cls: "", html: `<strong>前向第 2 站 · 加法门：</strong>乘积 p = ${fmt(g.p)} 加上偏置 b₁ = ${fmt(g.b1)}，得到线性汇总 z = <strong>${fmt(g.z)}</strong>。` },
+      { cls: g.reluOpen ? "" : "dead", html: g.reluOpen
+        ? `<strong>前向第 3 站 · ReLU 阀门开：</strong>因为 z = ${fmt(g.z)} > 0，ReLU 阀门全开，原样输出 h = <strong>${fmt(g.h)}</strong>。`
+        : `<strong>前向第 3 站 · ReLU 阀门关闭：</strong>因为 z = ${fmt(g.z)} ≤ 0，ReLU 直接截断输出 h = <strong>0</strong>，待会反向传锅时信号将在此中断。` },
+      { cls: "", html: `<strong>前向第 4 站 · 第二层乘法：</strong>h = ${fmt(g.h)} 乘上权重 w₂ = ${fmt(g.w2)}，算出模型预测值 ŷ = <strong>${fmt(g.yhat)}</strong>。` },
+      { cls: "", html: `<strong>前向第 5 站 · 算平方误差：</strong>预测值 ŷ = ${fmt(g.yhat)} 减去真实答案 10 得差值 e = ${fmt(g.e)}，平方后总误差 L = <strong>${fmt(g.L)}</strong>。` },
+      { cls: "", html: `<strong>前向全部算完：</strong>现在手里已存好每一站的中间数值 p=${fmt(g.p)}、z=${fmt(g.z)}、h=${fmt(g.h)}、ŷ=${fmt(g.yhat)}。点「下一步」，正式开始从右往左<strong>反向传锅</strong>。` },
+      { cls: "back", html: `<strong>反向第 1 站 · 穿过平方误差：</strong>L = e² 对 e 求导得 2e = 2 × ${fmt(g.e)} = <strong>${fmt(g.dyhat)}</strong>，代表预测值 ŷ 每调大 1，误差 L 就变化 ${fmt(g.dyhat)}。` },
+      { cls: "back", html: `<strong>反向第 2 站 · 乘法门交换乘对方：</strong>因为 ŷ = w₂ × h，传给 <strong>w₂</strong> 的锅 = ${fmt(g.dyhat)} × ${fmt(g.h)} = <strong>${fmt(g.dw2)}</strong>，传给 <strong>h</strong> 的锅 = ${fmt(g.dyhat)} × ${fmt(g.w2)} = <strong>${fmt(g.dh)}</strong>。` },
+      { cls: g.reluOpen ? "back" : "dead", html: g.reluOpen
+        ? `<strong>反向第 3 站 · 穿过 ReLU 阀门：</strong>前向时 z = ${fmt(g.z)} > 0 阀门打开，局部放大倍数为 1，梯度原样放行：<strong>∂L/∂z = ${fmt(g.dz)}</strong>。`
+        : `<strong>反向第 3 站 · 梯度被 ReLU 归零：</strong>前向时 z = ${fmt(g.z)} ≤ 0 阀门关闭，局部斜率为 0，后方传来的锅 ${fmt(g.dh)} 乘以 0 统统变成 <strong>0</strong>——这就是经典的「神经元死亡 / 梯度消失」。` },
+      { cls: g.reluOpen ? "back" : "dead", html: `<strong>反向第 4 站 · 加法门原样复印：</strong>因为 z = p + b₁，加法门把 ${fmt(g.dz)} 原封不动同时复制给 <strong>b₁ = ${fmt(g.db1)}</strong> 和 <strong>p = ${fmt(g.dp)}</strong>。` },
+      { cls: g.reluOpen ? "done" : "dead", html: g.reluOpen
+        ? `<strong>反向第 5 站收官 · 乘法门算出 w₁：</strong>因为 p = w₁ × x，把传回来的 ${fmt(g.dp)} 乘上另一条腿 x = 2，得 <strong>∂L/∂w₁ = ${fmt(g.dw1)}</strong>。一趟往返精确算齐全部 3 个梯度，与下方微扰验算分毫不差。`
+        : `<strong>反向收官：</strong>因 ReLU 关门截断了信号，第一层的 w₁ 和 b₁ 收到的梯度全为 <strong>0</strong>，参数将停滞不动。点「恢复默认整数」可重新打开阀门。` },
+    ];
+    bpNarration.className = "narration " + scripts[bpStep].cls;
+    bpNarration.innerHTML = scripts[bpStep].html;
+  }
+
+  function stopBpTimer() {
+    if (bpTimer) {
+      clearInterval(bpTimer);
+      bpTimer = null;
+      document.getElementById("bp-play").textContent = "自动演示";
+    }
+  }
+  document.getElementById("bp-prev").addEventListener("click", () => {
+    stopBpTimer();
+    bpStep = Math.max(0, bpStep - 1);
+    drawLab2();
+  });
+  document.getElementById("bp-next").addEventListener("click", () => {
+    stopBpTimer();
+    bpStep = Math.min(11, bpStep + 1);
+    drawLab2();
+  });
+  document.getElementById("bp-all").addEventListener("click", () => {
+    stopBpTimer();
+    bpStep = 11;
+    drawLab2();
+  });
+  document.getElementById("bp-play").addEventListener("click", () => {
+    const btn = document.getElementById("bp-play");
+    if (bpTimer) { stopBpTimer(); return; }
+    bpStep = 0;
+    btn.textContent = "暂停演示";
+    drawLab2();
+    bpTimer = setInterval(() => {
+      bpStep++;
+      drawLab2();
+      if (bpStep >= 11) { stopBpTimer(); }
+    }, 950);
+  });
+  document.getElementById("bp-kill-relu").addEventListener("click", () => {
+    stopBpTimer();
+    bpW1El.value = "-1";
+    bpB1El.value = "1";
+    bpW2El.value = "2";
+    bpStep = 9;
+    drawLab2();
+  });
+  document.getElementById("bp-restore").addEventListener("click", () => {
+    stopBpTimer();
+    bpW1El.value = "1.5";
+    bpB1El.value = "1";
+    bpW2El.value = "2";
+    bpStep = 11;
+    drawLab2();
+  });
+  [bpW1El, bpB1El, bpW2El].forEach(el => el.addEventListener("input", drawLab2));
+
+  /* =========================================================================
+   * SHARED CONTOUR RENDERER FOR LAB 3, LAB 4, LAB 5
+   * ========================================================================= */
+  function renderContourBackground(ctx, w, h, bounds, lossFn, levelList) {
+    const padL = 36, padR = 14, padT = 14, padB = 28;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+    const toPx = (x, y) => [
+      padL + ((x - bounds.xmin) / (bounds.xmax - bounds.xmin)) * pw,
+      padT + ((bounds.ymax - y) / (bounds.ymax - bounds.ymin)) * ph
+    ];
+    const fromPx = (px, py) => [
+      bounds.xmin + ((px - padL) / pw) * (bounds.xmax - bounds.xmin),
+      bounds.ymax - ((py - padT) / ph) * (bounds.ymax - bounds.ymin)
+    ];
+
+    // Draw raster heatmap in low-res grid for silky 60fps
+    const nx = 96, ny = 64;
+    const cellW = pw / nx + 0.8;
+    const cellH = ph / ny + 0.8;
+    const maxL = levelList[levelList.length - 1];
+    for (let j = 0; j < ny; j++) {
+      const y = bounds.ymax - ((j + 0.5) / ny) * (bounds.ymax - bounds.ymin);
+      for (let i = 0; i < nx; i++) {
+        const x = bounds.xmin + ((i + 0.5) / nx) * (bounds.xmax - bounds.xmin);
+        const lv = Math.max(0, lossFn(x, y));
+        // Log-compressed blue palette (deep blue = low loss, near white = high loss)
+        const t = Math.min(1, Math.log(1 + lv * 2.2) / Math.log(1 + maxL * 2.2));
+        // Quantize slightly into contour bands for crisp terrain look
+        const q = Math.floor(t * 10) / 10;
+        const r = Math.round(28 + q * 218);
+        const g = Math.round(78 + q * 170);
+        const b = Math.round(168 + q * 84);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(padL + (i / nx) * pw, padT + (j / ny) * ph, cellW, cellH);
+      }
+    }
+
+    // Subtle axes & border
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, pw, ph);
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "600 10.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.textAlign = "center";
+    ctx.fillText(bounds.xmin.toFixed(1), padL, h - 10);
+    ctx.fillText(((bounds.xmin + bounds.xmax) / 2).toFixed(1), padL + pw / 2, h - 10);
+    ctx.fillText(bounds.xmax.toFixed(1), padL + pw, h - 10);
+
+    ctx.textAlign = "right";
+    ctx.fillText(bounds.ymax.toFixed(1), padL - 5, padT + 8);
+    ctx.fillText(bounds.ymin.toFixed(1), padL - 5, padT + ph);
+
+    return { toPx, fromPx, padL, padT, pw, ph };
+  }
+
+  /* =========================================================================
+   * LAB 3: SGD VS MOMENTUM ON NARROW RAVINE
+   * ========================================================================= */
+  const lab3Canvas = document.getElementById("canvas-lab3");
+  const lab3VecCanvas = document.getElementById("canvas-lab3-vec");
+  const lab3StepLbl = document.getElementById("lab3-step-lbl");
+  const lab3Note = document.getElementById("lab3-note");
+  const lab3LrEl = document.getElementById("lab3-lr");
+  const lab3BetaEl = document.getElementById("lab3-beta");
+  const lab3NoiseEl = document.getElementById("lab3-noise");
+
+  const ravineLoss = (x, y) => 0.4 * x * x + 10.0 * y * y;
+  const ravineGrad = (x, y, step, noisy) => {
+    const nx = noisy ? Math.sin(step * 2.7) * 0.9 : 0;
+    const ny = noisy ? Math.cos(step * 3.1) * 4.2 : 0;
+    return [0.8 * x + nx, 20.0 * y + ny];
+  };
+
+  let lab3 = { step: 0, sgd: [[-4.0, 1.2]], mom: [[-4.0, 1.2]], m: [0, 0], lastG: [0, 0], lastM: [0, 0], timer: null };
+
+  function resetLab3() {
+    if (lab3.timer) { clearInterval(lab3.timer); lab3.timer = null; }
+    document.getElementById("lab3-play").textContent = "开始竞速";
+    lab3 = { step: 0, sgd: [[-4.0, 1.2]], mom: [[-4.0, 1.2]], m: [0, 0], lastG: [-3.2, 24.0], lastM: [0, 0], timer: null };
+    drawLab3();
+  }
+
+  function stepLab3(redraw) {
+    const lr = parseFloat(lab3LrEl.value);
+    const beta = parseFloat(lab3BetaEl.value);
+    const noisy = lab3NoiseEl.checked;
+    lab3.step++;
+
+    const [sx, sy] = lab3.sgd[lab3.sgd.length - 1];
+    const [gsx, gsy] = ravineGrad(sx, sy, lab3.step, noisy);
+    lab3.sgd.push([Math.max(-6, Math.min(6, sx - lr * gsx)), Math.max(-2.5, Math.min(2.5, sy - lr * gsy))]);
+
+    const [mx, my] = lab3.mom[lab3.mom.length - 1];
+    const [gmx, gmy] = ravineGrad(mx, my, lab3.step, noisy);
+    lab3.m[0] = beta * lab3.m[0] + (1 - beta) * gmx;
+    lab3.m[1] = beta * lab3.m[1] + (1 - beta) * gmy;
+    lab3.lastG = [gmx, gmy];
+    lab3.lastM = [lab3.m[0], lab3.m[1]];
+    lab3.mom.push([Math.max(-6, Math.min(6, mx - lr * lab3.m[0])), Math.max(-2.5, Math.min(2.5, my - lr * lab3.m[1]))]);
+    if (redraw !== false) drawLab3();
+  }
+
+  function drawLab3() {
+    const lr = parseFloat(lab3LrEl.value);
+    const beta = parseFloat(lab3BetaEl.value);
+    document.getElementById("lab3-lr-v").textContent = lr.toFixed(3);
+    document.getElementById("lab3-beta-v").textContent = beta.toFixed(2);
+    lab3StepLbl.textContent = `Step ${lab3.step}`;
+
+    const { ctx, w, h } = setupCanvas(lab3Canvas, 300);
+    const bounds = { xmin: -4.8, xmax: 1.6, ymin: -1.8, ymax: 1.8 };
+    const { toPx, padL, padT, pw, ph } = renderContourBackground(ctx, w, h, bounds, ravineLoss, [0.1, 0.5, 2, 6, 15, 35]);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, pw, ph);
+    ctx.clip();
+
+    // Optimum star at (0, 0)
+    const [ox, oy] = toPx(0, 0);
+    ctx.fillStyle = "#10b981";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Draw SGD trail
+    ctx.strokeStyle = "#f1f5f9";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    lab3.sgd.forEach(([x, y], i) => {
+      const [px, py] = toPx(x, y);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Draw Momentum trail
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    lab3.mom.forEach(([x, y], i) => {
+      const [px, py] = toPx(x, y);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.strokeStyle = "#2563eb";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Current dots
+    const [sx, sy] = toPx(...lab3.sgd[lab3.sgd.length - 1]);
+    ctx.fillStyle = "#475569"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    const [mx, my] = toPx(...lab3.mom[lab3.mom.length - 1]);
+    ctx.fillStyle = "#2563eb"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(mx, my, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // Legend pill
+    roundRect(ctx, 44, 20, 224, 26, 8);
+    ctx.fillStyle = "rgba(255,255,255,0.93)";
+    ctx.fill();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.font = "700 11.5px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#475569"; ctx.fillText("● 灰 SGD", 54, 37);
+    ctx.fillStyle = "#2563eb"; ctx.fillText("● 蓝 Momentum", 118, 37);
+    ctx.fillStyle = "#059669"; ctx.fillText("● 谷底", 220, 37);
+
+    // Right panel: Vector breakdown comparing raw grad vs EMA m_t
+    const vres = setupCanvas(lab3VecCanvas, 300);
+    const vctx = vres.ctx, vw = vres.w, vh = vres.h;
+    vctx.clearRect(0, 0, vw, vh);
+
+    const sLoss = ravineLoss(...lab3.sgd[lab3.sgd.length - 1]);
+    const mLoss = ravineLoss(...lab3.mom[lab3.mom.length - 1]);
+
+    vctx.fillStyle = "#0f172a";
+    vctx.font = "700 13px " + getComputedStyle(document.body).fontFamily;
+    vctx.textAlign = "left";
+    vctx.fillText("当前误差对比 · 越低越好", 16, 26);
+
+    // Loss cards
+    roundRect(vctx, 16, 38, (vw - 42) / 2, 54, 10);
+    vctx.fillStyle = "#f8fafc"; vctx.fill(); vctx.strokeStyle = "#cbd5e1"; vctx.stroke();
+    vctx.fillStyle = "#64748b"; vctx.font = "700 11.5px " + getComputedStyle(document.body).fontFamily;
+    vctx.fillText("SGD 当前 Loss", 26, 56);
+    vctx.fillStyle = "#334155"; vctx.font = "800 16px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    vctx.fillText(sLoss.toFixed(2), 26, 79);
+
+    roundRect(vctx, 26 + (vw - 42) / 2, 38, (vw - 42) / 2, 54, 10);
+    vctx.fillStyle = "#eff6ff"; vctx.fill(); vctx.strokeStyle = "#93c5fd"; vctx.stroke();
+    vctx.fillStyle = "#1d4ed8"; vctx.font = "700 11.5px " + getComputedStyle(document.body).fontFamily;
+    vctx.fillText("Momentum 当前 Loss", 36 + (vw - 42) / 2, 56);
+    vctx.fillStyle = "#1e3a8a"; vctx.font = "800 16px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    vctx.fillText(mLoss.toFixed(2), 36 + (vw - 42) / 2, 79);
+
+    // Horizontal vs vertical magnitude bars showing damping of y-oscillation
+    vctx.fillStyle = "#0f172a";
+    vctx.font = "700 13px " + getComputedStyle(document.body).fontFamily;
+    vctx.fillText("瞬时坡度 |g| vs 惯性速度 |m|", 16, 122);
+
+    const rows = [
+      { lbl: "纵向陡壁瞬时坡度 |g_y|", val: Math.abs(lab3.lastG[1]), max: 26, col: "#ef4444" },
+      { lbl: "纵向陡壁惯性速度 |m_y| · 抵消变小", val: Math.abs(lab3.lastM[1]), max: 26, col: "#2563eb" },
+      { lbl: "横向谷底瞬时坡度 |g_x|", val: Math.abs(lab3.lastG[0]), max: 4.5, col: "#94a3b8" },
+      { lbl: "横向谷底惯性速度 |m_x| · 稳步保留", val: Math.abs(lab3.lastM[0]), max: 4.5, col: "#059669" },
+    ];
+    rows.forEach((r, idx) => {
+      const y0 = 140 + idx * 38;
+      vctx.fillStyle = "#475569";
+      vctx.font = "600 11.5px " + getComputedStyle(document.body).fontFamily;
+      vctx.textAlign = "left";
+      vctx.fillText(r.lbl, 16, y0);
+      vctx.textAlign = "right";
+      vctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      vctx.fillText(r.val.toFixed(2), vw - 16, y0);
+      roundRect(vctx, 16, y0 + 6, vw - 32, 12, 6);
+      vctx.fillStyle = "#f1f5f9";
+      vctx.fill();
+      const fw = Math.min(vw - 32, Math.max(4, (r.val / r.max) * (vw - 32)));
+      roundRect(vctx, 16, y0 + 6, fw, 12, 6);
+      vctx.fillStyle = r.col;
+      vctx.fill();
+    });
+  }
+
+  document.getElementById("lab3-play").addEventListener("click", () => {
+    const btn = document.getElementById("lab3-play");
+    if (lab3.timer) {
+      clearInterval(lab3.timer);
+      lab3.timer = null;
+      btn.textContent = "继续竞速";
+      return;
+    }
+    if (lab3.step >= 45 || btn.textContent === "慢动作重播") resetLab3();
+    btn.textContent = "暂停";
+    lab3.timer = setInterval(() => {
+      stepLab3();
+      if (lab3.step >= 45) {
+        clearInterval(lab3.timer);
+        lab3.timer = null;
+        btn.textContent = "重播竞速";
+      }
+    }, 105);
+  });
+  document.getElementById("lab3-step").addEventListener("click", () => {
+    if (lab3.timer) {
+      clearInterval(lab3.timer);
+      lab3.timer = null;
+      document.getElementById("lab3-play").textContent = "继续竞速";
+    }
+    stepLab3(true);
+  });
+  document.getElementById("lab3-reset").addEventListener("click", resetLab3);
+  [lab3LrEl, lab3BetaEl, lab3NoiseEl].forEach(el => el.addEventListener("input", () => {
+    resetLab3();
+    for (let i = 0; i < 24; i++) stepLab3(false);
+    drawLab3();
+    document.getElementById("lab3-play").textContent = "慢动作重播";
+    const lr = parseFloat(lab3LrEl.value);
+    const beta = parseFloat(lab3BetaEl.value);
+    if (beta === 0) {
+      lab3Note.className = "narration";
+      lab3Note.innerHTML = `<strong>惯性 β₁ = 0：</strong>蓝球彻底关闭了历史记忆，此刻轨迹与灰球 SGD 完全重合！把 β₁ 调回 <strong>0.80</strong> 立刻看出惯性避震效果。`;
+    } else if (lr > 0.10) {
+      lab3Note.className = "narration done";
+      lab3Note.innerHTML = `<strong>lr = ${lr.toFixed(3)}，已越过 SGD 临界值 0.10：</strong>灰球 SGD 纵向震荡直接飞出峡谷；蓝球 Momentum 靠惯性把正负震荡抵消，依然平稳滑进谷底！`;
+    } else {
+      lab3Note.className = "narration";
+      lab3Note.innerHTML = `当前设置 <strong>lr = ${lr.toFixed(3)}</strong>：灰球 SGD 沿上下陡壁剧烈锯齿弹跳，蓝球 Momentum 靠惯性迅速抹平震荡。把 lr 拖过 <strong>0.105</strong> 看看 SGD 炸飞对比！`;
+    }
+  }));
+
+  /* =========================================================================
+   * LAB 4: RMSPROP ADAPTIVE SCALING DASHBOARD
+   * ========================================================================= */
+  const lab4MapCanvas = document.getElementById("canvas-lab4-map");
+  const lab4BarsCanvas = document.getElementById("canvas-lab4-bars");
+  const lab4RatioEl = document.getElementById("lab4-ratio");
+  const lab4Note = document.getElementById("lab4-note");
+
+  function drawLab4() {
+    const ratio = parseFloat(lab4RatioEl.value);
+    document.getElementById("lab4-ratio-v").textContent = ratio + "×";
+    document.getElementById("lab4-ratio-lbl").textContent = `陡峭比 ${ratio}×`;
+
+    const a = 0.2;
+    const b = a * ratio; // L = a*x^2 + b*y^2
+    const lossFn = (x, y) => a * x * x + b * y * y;
+
+    // Honest identical lr = 0.14 for BOTH SGD and pure RMSProp (beta2 = 0.9, no premature bias correction)
+    const startPt = [-3.8, 1.3];
+    const sgdPts = [startPt.slice()];
+    const rmsPts = [startPt.slice()];
+    let sxRaw = startPt[0], syRaw = startPt[1];
+    let vx = 0, vy = 0;
+    const lr = 0.14, b2 = 0.9, eps = 1e-8;
+    let sgdExploded = false;
+    for (let t = 1; t <= 28; t++) {
+      if (!sgdExploded) {
+        const nsx = sxRaw - lr * (2 * a * sxRaw);
+        const nsy = syRaw - lr * (2 * b * syRaw);
+        if (!isFinite(nsx) || !isFinite(nsy) || Math.abs(nsy) > 2.4 || Math.abs(nsx) > 5.0) {
+          sgdExploded = true;
+          sgdPts.push([Math.max(-5.2, Math.min(2.0, nsx)), Math.max(-2.4, Math.min(2.4, nsy))]);
+        } else {
+          sxRaw = nsx; syRaw = nsy;
+          sgdPts.push([sxRaw, syRaw]);
+        }
+      }
+
+      const [rx, ry] = rmsPts[rmsPts.length - 1];
+      const gx = 2 * a * rx, gy = 2 * b * ry;
+      vx = b2 * vx + (1 - b2) * gx * gx;
+      vy = b2 * vy + (1 - b2) * gy * gy;
+      rmsPts.push([rx - lr * gx / (Math.sqrt(vx) + eps), ry - lr * gy / (Math.sqrt(vy) + eps)]);
+    }
+
+    // Left: contour map
+    const { ctx, w, h } = setupCanvas(lab4MapCanvas, 290);
+    const bounds = { xmin: -4.6, xmax: 1.4, ymin: -1.8, ymax: 1.8 };
+    const { toPx, padL, padT, pw, ph } = renderContourBackground(ctx, w, h, bounds, lossFn, [0.2, 1, 4, 15, 50]);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, pw, ph);
+    ctx.clip();
+
+    const [ox, oy] = toPx(0, 0);
+    ctx.fillStyle = "#10b981"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ox, oy, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // SGD path
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    sgdPts.forEach(([x, y], i) => { const [px, py] = toPx(x, y); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+    ctx.stroke();
+    ctx.strokeStyle = sgdExploded ? "#dc2626" : "#64748b"; ctx.lineWidth = 1.9; ctx.stroke();
+
+    if (!sgdExploded) {
+      const [sxEnd, syEnd] = toPx(...sgdPts[sgdPts.length - 1]);
+      ctx.fillStyle = "#475569"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sxEnd, syEnd, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // RMSProp path
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    rmsPts.forEach(([x, y], i) => { const [px, py] = toPx(x, y); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+    ctx.stroke();
+    ctx.strokeStyle = "#7c3aed"; ctx.lineWidth = 2.4; ctx.stroke();
+
+    const [rxEnd, ryEnd] = toPx(...rmsPts[rmsPts.length - 1]);
+    ctx.fillStyle = "#7c3aed"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(rxEnd, ryEnd, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    roundRect(ctx, 42, 18, 224, 26, 8);
+    ctx.fillStyle = "rgba(255,255,255,0.93)"; ctx.fill(); ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.font = "700 11.5px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "left";
+    ctx.fillStyle = sgdExploded ? "#dc2626" : "#475569";
+    ctx.fillText(sgdExploded ? "● 红 SGD · 已崩飞" : "● 灰 SGD", 50, 35);
+    ctx.fillStyle = "#7c3aed";
+    ctx.fillText("● 紫 RMSProp", 158, 35);
+
+    // Right: Bar dashboard pulled directly from live simulation at starting point
+    const bres = setupCanvas(lab4BarsCanvas, 290);
+    const bctx = bres.ctx, bw = bres.w, bh = bres.h;
+    bctx.clearRect(0, 0, bw, bh);
+
+    const gx0 = Math.abs(2 * a * startPt[0]);
+    const gy0 = Math.abs(2 * b * startPt[1]);
+    const stepX_adapt = Math.abs(rmsPts[1][0] - rmsPts[0][0]);
+    const stepY_adapt = Math.abs(rmsPts[1][1] - rmsPts[0][1]);
+
+    bctx.textAlign = "left";
+    bctx.fillStyle = "#0f172a";
+    bctx.font = "700 13px " + getComputedStyle(document.body).fontFamily;
+    bctx.fillText("1. 原始梯度大小 |g| · 两方向悬殊", 16, 26);
+
+    const drawBar = (y, lbl, val, maxVal, col, txt) => {
+      bctx.fillStyle = "#475569";
+      bctx.font = "600 11.5px " + getComputedStyle(document.body).fontFamily;
+      bctx.textAlign = "left";
+      bctx.fillText(lbl, 16, y);
+      bctx.textAlign = "right";
+      bctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      bctx.fillText(txt, bw - 16, y);
+      roundRect(bctx, 16, y + 6, bw - 32, 16, 8);
+      bctx.fillStyle = "#f1f5f9"; bctx.fill();
+      const fw = Math.min(bw - 32, Math.max(8, (val / maxVal) * (bw - 32)));
+      roundRect(bctx, 16, y + 6, fw, 16, 8);
+      bctx.fillStyle = col; bctx.fill();
+    };
+
+    const maxG = Math.max(gy0, 14);
+    drawBar(48, "平缓方向 x 原始梯度", gx0, maxG, "#2563eb", gx0.toFixed(2));
+    drawBar(88, "陡峭方向 y 原始梯度", gy0, maxG, "#ef4444", gy0.toFixed(1) + ` (${(gy0 / gx0).toFixed(1)}×)`);
+
+    bctx.textAlign = "left";
+    bctx.fillStyle = "#0f172a";
+    bctx.font = "700 13px " + getComputedStyle(document.body).fontFamily;
+    bctx.fillText("2. 除以 √v 后的首步实测步长 · 瞬间拉平", 16, 148);
+
+    drawBar(170, "平缓方向 x 首步实测 |Δx|", stepX_adapt, 0.60, "#7c3aed", stepX_adapt.toFixed(2));
+    drawBar(210, "陡峭方向 y 首步实测 |Δy|", stepY_adapt, 0.60, "#059669", stepY_adapt.toFixed(2));
+
+    roundRect(bctx, 16, 248, bw - 32, 30, 8);
+    bctx.fillStyle = "#f5f3ff"; bctx.fill(); bctx.strokeStyle = "#c4b5fd"; bctx.lineWidth = 1.2; bctx.stroke();
+    bctx.fillStyle = "#5b21b6";
+    bctx.font = "700 12px " + getComputedStyle(document.body).fontFamily;
+    bctx.textAlign = "center";
+    bctx.fillText(`原始梯度相差 ${(gy0 / gx0).toFixed(1)} 倍，除以 √v 后两方向步幅齐平为 1 : 1`, bw / 2, 267);
+
+    lab4Note.className = "narration " + (sgdExploded ? "dead" : "done");
+    lab4Note.innerHTML = sgdExploded
+      ? `<strong>陡峭比 ${ratio}×：</strong>同样 lr = 0.14，固定步幅的 SGD 在 y 方向梯度高达 ${gy0.toFixed(1)}，一步跨过对岸直接<strong>震荡崩飞</strong>；RMSProp 除以各自历史幅度 √v 后，两方向步幅拉平为 1:1，走出与 5× 时完全一样平稳的斜线直奔原点。`
+      : `<strong>陡峭比 ${ratio}×：</strong>同样 lr = 0.14，即便两方向梯度相差 ${(gy0 / gx0).toFixed(1)} 倍，除以 √v 后平缓方向自动加速、陡峭方向自动刹车，28 步稳抵谷底。点红色按钮拉到 <strong>80×</strong> 看 SGD 当场崩飞！`;
+  }
+
+  lab4RatioEl.addEventListener("input", () => {
+    document.querySelectorAll("[data-ratio]").forEach(b => b.classList.remove("active"));
+    drawLab4();
+  });
+  document.querySelectorAll("[data-ratio]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-ratio]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      lab4RatioEl.value = btn.getAttribute("data-ratio");
+      drawLab4();
+    });
+  });
+
+  /* =========================================================================
+   * LAB 5: 4-OPTIMIZER ARENA + BIAS CORRECTION CURVE
+   * ========================================================================= */
+  const lab5MapCanvas = document.getElementById("canvas-lab5-map");
+  const lab5LossCanvas = document.getElementById("canvas-lab5-loss");
+  const lab5BiasCanvas = document.getElementById("canvas-lab5-bias");
+  const lab5LrEl = document.getElementById("lab5-lr");
+  const lab5BiasOnEl = document.getElementById("lab5-bias-on");
+
+  const SURFACES = {
+    ravine: {
+      desc: "125 倍狭长峡谷 · 点击任意位置重设起点",
+      bounds: { xmin: -4.6, xmax: 1.6, ymin: -2.0, ymax: 2.0 },
+      start: [-3.9, 1.35],
+      opt: [0, 0],
+      defaultLr: 0.120,
+      levels: [0.05, 0.2, 1, 4, 12, 30],
+      loss: (x, y) => 0.08 * x * x + 10.0 * y * y,
+      grad: (x, y) => [0.16 * x, 20.0 * y],
+    },
+    banana: {
+      desc: "香蕉弯谷 · 窄而弯曲的山谷，点击可改起点",
+      bounds: { xmin: -2.0, xmax: 1.8, ymin: -0.6, ymax: 2.3 },
+      start: [-1.25, 1.6],
+      opt: [1.0, 1.0],
+      defaultLr: 0.120,
+      levels: [0.05, 0.2, 1, 3, 10, 30],
+      loss: (x, y) => 0.2 * (1 - x) * (1 - x) + 3.0 * (y - x * x) * (y - x * x),
+      grad: (x, y) => [
+        -0.4 * (1 - x) - 12.0 * x * (y - x * x),
+        6.0 * (y - x * x)
+      ],
+    },
+    saddle: {
+      desc: "平坦鞍点 · 中间如桌面，谷底在上下两侧 (0, ±1.58)",
+      bounds: { xmin: -2.6, xmax: 2.6, ymin: -2.3, ymax: 2.3 },
+      start: [-2.0, 0.005],
+      opt: [0, 1.5811],
+      defaultLr: 0.100,
+      levels: [0.02, 0.1, 0.4, 1.2, 3, 8],
+      // Min at x=0, y=±sqrt(0.15/0.06)=±1.5811, val = -0.15^2/(4*0.03) = -0.1875
+      loss: (x, y) => x * x - 0.15 * y * y + 0.03 * Math.pow(y, 4) + 0.1875,
+      grad: (x, y) => [2 * x, -0.3 * y + 0.12 * y * y * y],
+    },
+  };
+
+  let lab5 = { surfKey: "ravine", start: [-3.9, 1.35], step: 0, timer: null, mapMeta: null, runs: {} };
+
+  function initLab5Runs() {
+    const s = SURFACES[lab5.surfKey];
+    const [sx, sy] = lab5.start;
+    const L0 = s.loss(sx, sy);
+    lab5.step = 0;
+    lab5.runs = {
+      sgd:  { pts: [[sx, sy]], raw: [sx, sy], losses: [L0], dead: false },
+      mom:  { pts: [[sx, sy]], raw: [sx, sy], losses: [L0], m: [0, 0], dead: false },
+      rms:  { pts: [[sx, sy]], losses: [L0], v: [0, 0], dead: false },
+      adam: { pts: [[sx, sy]], losses: [L0], m: [0, 0], v: [0, 0], dead: false },
+    };
+  }
+
+  function stepLab5(redraw) {
+    const s = SURFACES[lab5.surfKey];
+    const lr = parseFloat(lab5LrEl.value);
+    const useBias = lab5BiasOnEl.checked;
+    lab5.step++;
+    const t = lab5.step;
+    const b1 = 0.9, b2 = 0.999, eps = 1e-8;
+    const clampPt = (x, y) => [
+      Math.max(s.bounds.xmin - 1.0, Math.min(s.bounds.xmax + 1.0, x)),
+      Math.max(s.bounds.ymin - 1.0, Math.min(s.bounds.ymax + 1.0, y))
+    ];
+
+    // All 4 optimizers share the EXACT SAME lr (zero hidden multipliers!)
+    // 1. SGD
+    {
+      const r = lab5.runs.sgd;
+      if (r.dead) {
+        r.losses.push(500);
+      } else {
+        const [x, y] = r.raw;
+        const [gx, gy] = s.grad(x, y);
+        const nxRaw = x - lr * gx;
+        const nyRaw = y - lr * gy;
+        const lv = s.loss(nxRaw, nyRaw);
+        if (!isFinite(lv) || lv > 500 || Math.abs(nxRaw) > 10 || Math.abs(nyRaw) > 10) {
+          r.dead = true;
+          r.pts.push(clampPt(nxRaw, nyRaw));
+          r.losses.push(500);
+        } else {
+          r.raw = [nxRaw, nyRaw];
+          r.pts.push(clampPt(nxRaw, nyRaw));
+          r.losses.push(lv);
+        }
+      }
+    }
+    // 2. Momentum (EMA beta=0.85)
+    {
+      const r = lab5.runs.mom;
+      if (r.dead) {
+        r.losses.push(500);
+      } else {
+        const [x, y] = r.raw;
+        const [gx, gy] = s.grad(x, y);
+        r.m[0] = 0.85 * r.m[0] + 0.15 * gx;
+        r.m[1] = 0.85 * r.m[1] + 0.15 * gy;
+        const nxRaw = x - lr * r.m[0];
+        const nyRaw = y - lr * r.m[1];
+        const lv = s.loss(nxRaw, nyRaw);
+        if (!isFinite(lv) || lv > 500 || Math.abs(nxRaw) > 10 || Math.abs(nyRaw) > 10) {
+          r.dead = true;
+          r.pts.push(clampPt(nxRaw, nyRaw));
+          r.losses.push(500);
+        } else {
+          r.raw = [nxRaw, nyRaw];
+          r.pts.push(clampPt(nxRaw, nyRaw));
+          r.losses.push(lv);
+        }
+      }
+    }
+    // 3. RMSProp (beta2=0.9)
+    {
+      const r = lab5.runs.rms;
+      const [x, y] = r.pts[r.pts.length - 1];
+      const [gx, gy] = s.grad(x, y);
+      r.v[0] = 0.9 * r.v[0] + 0.1 * gx * gx;
+      r.v[1] = 0.9 * r.v[1] + 0.1 * gy * gy;
+      const [nx, ny] = clampPt(
+        x - lr * gx / (Math.sqrt(r.v[0]) + eps),
+        y - lr * gy / (Math.sqrt(r.v[1]) + eps)
+      );
+      r.pts.push([nx, ny]);
+      r.losses.push(Math.min(500, s.loss(nx, ny)));
+    }
+    // 4. Adam (beta1=0.9, beta2=0.999)
+    {
+      const r = lab5.runs.adam;
+      const [x, y] = r.pts[r.pts.length - 1];
+      const [gx, gy] = s.grad(x, y);
+      r.m[0] = b1 * r.m[0] + (1 - b1) * gx;
+      r.m[1] = b1 * r.m[1] + (1 - b1) * gy;
+      r.v[0] = b2 * r.v[0] + (1 - b2) * gx * gx;
+      r.v[1] = b2 * r.v[1] + (1 - b2) * gy * gy;
+      const mh0 = useBias ? r.m[0] / (1 - Math.pow(b1, t)) : r.m[0];
+      const mh1 = useBias ? r.m[1] / (1 - Math.pow(b1, t)) : r.m[1];
+      const vh0 = useBias ? r.v[0] / (1 - Math.pow(b2, t)) : r.v[0];
+      const vh1 = useBias ? r.v[1] / (1 - Math.pow(b2, t)) : r.v[1];
+      const [nx, ny] = clampPt(
+        x - lr * mh0 / (Math.sqrt(vh0) + eps),
+        y - lr * mh1 / (Math.sqrt(vh1) + eps)
+      );
+      r.pts.push([nx, ny]);
+      r.losses.push(Math.min(500, s.loss(nx, ny)));
+    }
+    if (redraw !== false) drawLab5();
+  }
+
+  function drawLab5() {
+    const s = SURFACES[lab5.surfKey];
+    document.getElementById("lab5-lr-v").textContent = parseFloat(lab5LrEl.value).toFixed(3);
+    document.getElementById("lab5-step-lbl").textContent = `Step ${lab5.step}`;
+    document.getElementById("lab5-surf-desc").textContent = s.desc;
+
+    // 1. Main map
+    const { ctx, w, h } = setupCanvas(lab5MapCanvas, 360);
+    const meta = renderContourBackground(ctx, w, h, s.bounds, s.loss, s.levels);
+    lab5.mapMeta = meta;
+    const { toPx, padL, padT, pw, ph } = meta;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, pw, ph);
+    ctx.clip();
+
+    // Draw optimum star(s)
+    const opts = lab5.surfKey === "saddle" ? [[0, 1.5811], [0, -1.5811]] : [s.opt];
+    opts.forEach(([oxv, oyv]) => {
+      const [ox, oy] = toPx(oxv, oyv);
+      ctx.fillStyle = "#10b981"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(ox, oy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    if (lab5.surfKey === "saddle") {
+      const [sx0, sy0] = toPx(0, 0);
+      ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(sx0, sy0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 11px " + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "left";
+      ctx.fillText("鞍点 (0,0)", sx0 + 9, sy0 + 4);
+    }
+
+    const styles = [
+      { key: "sgd",  chk: "opt-sgd",  col: "#64748b", name: "SGD" },
+      { key: "mom",  chk: "opt-mom",  col: "#2563eb", name: "Momentum" },
+      { key: "rms",  chk: "opt-rms",  col: "#ea580c", name: "RMSProp" },
+      { key: "adam", chk: "opt-adam", col: "#059669", name: "Adam" },
+    ];
+
+    styles.forEach(st => {
+      const r = lab5.runs[st.key];
+      const lastL = r.losses[r.losses.length - 1];
+      const [lx, ly] = r.pts[r.pts.length - 1];
+      document.getElementById(`m-${st.key}-loss`).textContent = r.dead ? "已发散" : `Loss ${lastL.toFixed(3)}`;
+      document.getElementById(`m-${st.key}-pos`).textContent = r.dead ? "越界飞出" : `(${lx.toFixed(2)}, ${ly.toFixed(2)})`;
+
+      if (!document.getElementById(st.chk).checked) return;
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3.8;
+      ctx.beginPath();
+      r.pts.forEach(([x, y], i) => { const [px, py] = toPx(x, y); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.stroke();
+      ctx.strokeStyle = r.dead ? "#dc2626" : st.col; ctx.lineWidth = 2.3; ctx.stroke();
+
+      if (!r.dead) {
+        const [px, py] = toPx(lx, ly);
+        ctx.fillStyle = st.col; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, py, st.key === "adam" ? 7.5 : 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    });
+
+    // Start marker
+    const [stx, sty] = toPx(...lab5.start);
+    ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(stx, sty, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // 2. Loss curve chart
+    const lres = setupCanvas(lab5LossCanvas, 190);
+    const lctx = lres.ctx, lw = lres.w, lh = lres.h;
+    lctx.clearRect(0, 0, lw, lh);
+    const lpL = 40, lpR = 14, lpT = 14, lpB = 24;
+    const lpw = lw - lpL - lpR, lph = lh - lpT - lpB;
+
+    lctx.strokeStyle = "#e2e8f0"; lctx.lineWidth = 1;
+    for (let k = 0; k <= 3; k++) {
+      const yy = lpT + (k / 3) * lph;
+      lctx.beginPath(); lctx.moveTo(lpL, yy); lctx.lineTo(lpL + lpw, yy); lctx.stroke();
+    }
+    const maxStep = Math.max(20, lab5.step);
+    const adamPeak = Math.max(...lab5.runs.adam.losses.slice(0, 15));
+    const maxL0 = Math.max(1, lab5.runs.adam.losses[0] * 1.15, Math.min(adamPeak * 1.1, lab5.runs.adam.losses[0] * 3.0));
+
+    styles.forEach(st => {
+      if (!document.getElementById(st.chk).checked) return;
+      const arr = lab5.runs[st.key].losses;
+      lctx.strokeStyle = st.col; lctx.lineWidth = st.key === "adam" ? 2.6 : 1.9;
+      lctx.beginPath();
+      arr.forEach((lv, idx) => {
+        const px = lpL + (idx / maxStep) * lpw;
+        const clamped = Math.min(maxL0, Math.max(0, lv));
+        const py = lpT + (1 - clamped / maxL0) * lph;
+        if (idx === 0) lctx.moveTo(px, py); else lctx.lineTo(px, py);
+      });
+      lctx.stroke();
+    });
+    lctx.fillStyle = "#64748b"; lctx.font = "600 10px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    lctx.textAlign = "right";
+    lctx.fillText(maxL0.toFixed(1), lpL - 5, lpT + 8);
+    lctx.fillText("0", lpL - 5, lpT + lph);
+    lctx.textAlign = "center";
+    lctx.fillText("Step 0", lpL + 16, lh - 8);
+    lctx.fillText(`Step ${maxStep}`, lpL + lpw - 18, lh - 8);
+
+    // 3. Bias correction visual mini-chart: Opening step surge ratio |m_t / sqrt(v_t)| for constant g (t=1..30)
+    const bres = setupCanvas(lab5BiasCanvas, 156);
+    const bctx = bres.ctx, bw = bres.w, bh = bres.h;
+    bctx.clearRect(0, 0, bw, bh);
+    const bpL = 38, bpR = 14, bpT = 42, bpB = 22;
+    const bpw = bw - bpL - bpR, bph = bh - bpT - bpB;
+    const yMax = 7.2;
+
+    // Dedicated top legend strip (zero overlap with curves!)
+    bctx.font = "700 10.5px " + getComputedStyle(document.body).fontFamily;
+    bctx.textAlign = "left";
+    bctx.fillStyle = "#dc2626";
+    bctx.fillText("— 未纠偏 m/√v · 最高暴冲 6.6×", bpL, 14);
+    bctx.fillStyle = "#059669";
+    bctx.fillText("— 纠偏后 m̂/√v̂ · 第 1 步即稳在 1.0×", bpL, 30);
+
+    // Horizontal grid + 1.0x baseline
+    bctx.strokeStyle = "#f1f5f9"; bctx.lineWidth = 1;
+    for (let gVal of [3, 6]) {
+      const yy = bpT + (1 - gVal / yMax) * bph;
+      bctx.beginPath(); bctx.moveTo(bpL, yy); bctx.lineTo(bpL + bpw, yy); bctx.stroke();
+    }
+    const yOne = bpT + (1 - 1.0 / yMax) * bph;
+    bctx.strokeStyle = "#cbd5e1"; bctx.setLineDash([4, 3]); bctx.lineWidth = 1.2;
+    bctx.beginPath(); bctx.moveTo(bpL, yOne); bctx.lineTo(bpL + bpw, yOne); bctx.stroke();
+    bctx.setLineDash([]);
+
+    const b1 = 0.9, b2 = 0.999;
+    const surgePts = [], corrPts = [];
+    for (let k = 1; k <= 30; k++) {
+      surgePts.push((1 - Math.pow(b1, k)) / Math.sqrt(1 - Math.pow(b2, k)));
+      corrPts.push(1.0);
+    }
+    const drawMini = (arr, col, lwv) => {
+      bctx.strokeStyle = col; bctx.lineWidth = lwv;
+      bctx.beginPath();
+      arr.forEach((v, idx) => {
+        const px = bpL + (idx / 29) * bpw;
+        const py = bpT + (1 - v / yMax) * bph;
+        if (idx === 0) bctx.moveTo(px, py); else bctx.lineTo(px, py);
+      });
+      bctx.stroke();
+    };
+    drawMini(surgePts, "#ef4444", lab5BiasOnEl.checked ? 1.8 : 2.8);
+    drawMini(corrPts, "#059669", lab5BiasOnEl.checked ? 2.6 : 1.4);
+
+    bctx.fillStyle = "#64748b"; bctx.font = "600 10px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    bctx.textAlign = "right";
+    bctx.fillText("6×", bpL - 5, bpT + (1 - 6 / yMax) * bph + 3);
+    bctx.fillText("1×", bpL - 5, yOne + 3);
+    bctx.textAlign = "center";
+    bctx.fillText("t=1", bpL + 8, bh - 7);
+    bctx.fillText("t=15", bpL + bpw * 0.48, bh - 7);
+    bctx.fillText("t=30", bpL + bpw - 12, bh - 7);
+  }
+
+  function resetLab5() {
+    if (lab5.timer) { clearInterval(lab5.timer); lab5.timer = null; }
+    document.getElementById("lab5-play").textContent = "开始竞速";
+    initLab5Runs();
+    drawLab5();
+  }
+
+  document.getElementById("lab5-play").addEventListener("click", () => {
+    const btn = document.getElementById("lab5-play");
+    if (lab5.timer) {
+      clearInterval(lab5.timer);
+      lab5.timer = null;
+      btn.textContent = "继续竞速";
+      return;
+    }
+    if (lab5.step >= 80 || btn.textContent === "慢动作重播") initLab5Runs();
+    btn.textContent = "暂停";
+    lab5.timer = setInterval(() => {
+      stepLab5(true);
+      if (lab5.step >= 80) {
+        clearInterval(lab5.timer);
+        lab5.timer = null;
+        btn.textContent = "重播竞速";
+      }
+    }, 60);
+  });
+  document.getElementById("lab5-step").addEventListener("click", () => {
+    if (lab5.timer) {
+      clearInterval(lab5.timer);
+      lab5.timer = null;
+      document.getElementById("lab5-play").textContent = "继续竞速";
+    }
+    stepLab5(true);
+  });
+  document.getElementById("lab5-reset").addEventListener("click", resetLab5);
+  document.querySelectorAll("[data-surf]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-surf]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      lab5.surfKey = btn.getAttribute("data-surf");
+      lab5.start = [...SURFACES[lab5.surfKey].start];
+      lab5LrEl.value = SURFACES[lab5.surfKey].defaultLr;
+      resetLab5();
+      for (let i = 0; i < 80; i++) stepLab5(false);
+      drawLab5();
+      document.getElementById("lab5-play").textContent = "慢动作重播";
+    });
+  });
+  ["opt-sgd", "opt-mom", "opt-rms", "opt-adam"].forEach(id => document.getElementById(id).addEventListener("change", drawLab5));
+  [lab5LrEl, lab5BiasOnEl].forEach(el => el.addEventListener("input", () => {
+    resetLab5();
+    for (let i = 0; i < 80; i++) stepLab5(false);
+    drawLab5();
+    document.getElementById("lab5-play").textContent = "慢动作重播";
+  }));
+
+  lab5MapCanvas.addEventListener("pointerdown", e => {
+    if (!lab5.mapMeta) return;
+    const rect = lab5MapCanvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const [x, y] = lab5.mapMeta.fromPx(px, py);
+    const b = SURFACES[lab5.surfKey].bounds;
+    if (x >= b.xmin && x <= b.xmax && y >= b.ymin && y <= b.ymax) {
+      lab5.start = [x, y];
+      resetLab5();
+      for (let i = 0; i < 80; i++) stepLab5(false);
+      drawLab5();
+      document.getElementById("lab5-play").textContent = "慢动作重播";
+    }
+  });
+
+  // Copy code button
+  document.getElementById("btn-copy-code").addEventListener("click", () => {
+    const raw = document.getElementById("code-snippet").innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(raw).then(() => {
+        const b = document.getElementById("btn-copy-code");
+        b.textContent = "已复制";
+        setTimeout(() => { b.textContent = "复制代码"; }, 1400);
+      });
+    }
+  });
+
+  // Pre-simulate Lab 3 (24 steps) and Lab 5 (80 steps) so trails shine immediately on load
+  function preSimulateInitial() {
+    resetLab3();
+    for (let i = 0; i < 24; i++) stepLab3(false);
+    document.getElementById("lab3-play").textContent = "慢动作重播";
+
+    initLab5Runs();
+    for (let i = 0; i < 80; i++) stepLab5(false);
+    document.getElementById("lab5-play").textContent = "慢动作重播";
+  }
+
+  function renderAll() {
+    drawLab1();
+    drawLab1Cost();
+    drawLab2();
+    drawLab3();
+    drawLab4();
+    drawLab5();
+  }
+  preSimulateInitial();
+  renderAll();
+  window.addEventListener("resize", renderAll);
+})();
+</script>
+</body>
+</html>

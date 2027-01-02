@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>交互式机器学习图解教程</title>
+  <style>
+    :root {
+      --bg: #fcfcfd;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 56px 24px 80px;
+    }
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin-top: 8px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      line-height: 1.25;
+    }
+    .lead {
+      margin-top: 12px;
+      font-size: 16.5px;
+      color: var(--muted);
+      max-width: 640px;
+    }
+    .section-title {
+      margin-top: 42px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--subtle);
+      letter-spacing: 0.4px;
+    }
+    .lesson-list {
+      display: grid;
+      gap: 14px;
+    }
+    .lesson-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .lesson-card.active:hover {
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+    }
+    .lesson-card.upcoming {
+      opacity: 0.62;
+      background: #f8fafc;
+    }
+    .lesson-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .badge-live { background: var(--green-soft); color: var(--green); }
+    .badge-soon { background: #e2e8f0; color: #475569; }
+    .lesson-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .lesson-desc {
+      margin-top: 4px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--blue);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-ghost {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .btn-ghost:hover { background: #dbeafe; }
+    footer {
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--subtle);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    footer a { color: var(--blue); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    @media (max-width: 640px) {
+      .lesson-card { flex-direction: column; align-items: flex-start; }
+      .actions { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Hands-on Deep Learning &amp; LLM</div>
+    <h1>交互式机器学习图解教程</h1>
+    <p class="lead">网页直接拖滑块玩透直觉，Colab 专注手写核心算法代码。零代码门槛，打开即玩。</p>
+
+    <div class="section-title">第 1 章 · 地基与最小闭环</div>
+    <div class="lesson-list">
+      <div class="lesson-card active">
+        <div>
+          <div class="lesson-meta">
+            <span class="badge badge-live">可交互体验</span>
+          </div>
+          <div class="lesson-title">第 1 讲 直线猜房租</div>
+          <div class="lesson-desc">从 5 套房源的 10 条冲突直线出发，亲手拧参数、看等高线谷底滚落、调崩学习率，直面线性模型表达上限。</div>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href="ch01/01_intro.html">开始体验 →</a>
+          <a class="btn btn-ghost" href="https://colab.research.google.com/github/MarxistZGWL/hands-on-llm-colab/blob/main/ch01_foundations/01_intro.ipynb" target="_blank" rel="noopener">Colab 写代码</a>
+        </div>
+      </div>
+
+      <div class="lesson-card upcoming">
+        <div>
+          <div class="lesson-meta"><span class="badge badge-soon">规划中</span></div>
+          <div class="lesson-title">第 2 讲 弯曲线与神经网络</div>
+          <div class="lesson-desc">用多条带拐点的折线拼出任意曲线，亲手建立神经元、隐藏层与多层感知机直觉。</div>
+        </div>
+      </div>
+
+      <div class="lesson-card upcoming">
+        <div>
+          <div class="lesson-meta"><span class="badge badge-soon">规划中</span></div>
+          <div class="lesson-title">第 3 讲 多层如何误差反传</div>
+          <div class="lesson-desc">用极小整数计算图演练反向传播与链式法则，分清计算梯度与更新参数。</div>
+        </div>
+      </div>
+
+      <div class="lesson-card upcoming">
+        <div>
+          <div class="lesson-meta"><span class="badge badge-soon">规划中</span></div>
+          <div class="lesson-title">第 4 讲 猜价格变猜类别</div>
+          <div class="lesson-desc">用直线预测 0/1 出现预测失灵，自然引出 Sigmoid 概率曲线、交叉熵损失与决策边界。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">第 2 章 · 核心训练引擎</div>
+    <div class="lesson-list">
+      <div class="lesson-card active">
+        <div>
+          <div class="lesson-meta">
+            <span class="badge badge-live">可交互体验</span>
+          </div>
+          <div class="lesson-title">专题 反向传播与 Adam 梯度下降</div>
+          <div class="lesson-desc">从逐个微扰撞墙出发，亲手单步回放 ReLU 计算图倒序分锅，再给 SGD 依次装上 Momentum 惯性、RMSProp 独立限速与冷启动纠偏，在三大地形看懂 Adam。</div>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href="ch02/01_backprop_and_adam.html">开始体验 →</a>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <span>纯静态零依赖交互页面 · 适配电脑与手机浏览器</span>
+      <a href="https://github.com/MarxistZGWL/hands-on-llm-colab" target="_blank" rel="noopener">GitHub 仓库 →</a>
+    </footer>
+  </div>
+</body>
+</html>
